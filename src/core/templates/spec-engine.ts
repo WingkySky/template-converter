@@ -9,6 +9,7 @@ import { sanitizeAmount, cleanValue } from '../clean/values';
 import { buildYidaoWorkbook, buildShenbianyunWorkbookCore, buildYouyiWorkbook, buildGenericWorkbook } from '../export/builders';
 import { generateConfigSheet, generateTaskListSheet } from '../kb/task';
 import type { Cell } from '../../types';
+import { base64ToArrayBuffer } from './base64';
 
 /** builder 模式：转发原 builders，参数逐一照抄旧 4 个 .ts（compare 基线命门，禁止改动） */
 function buildFromBuilder(builder: Extract<Generation, { mode: 'builder' }>['builder'], ctx: TemplateContext): Promise<WorkbookLike> {
@@ -77,8 +78,7 @@ export async function buildWorkbookFromSpec(
   if (!source) throw new Error(`模板「${spec.name}」缺少模板文件配置，无法克隆生成`);
   let buffer: ArrayBuffer;
   try {
-    const bytes = Buffer.from(source.templateFile, 'base64');
-    buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    buffer = base64ToArrayBuffer(source.templateFile);
   } catch {
     throw new Error(`模板「${spec.name}」的 base64 数据损坏，无法解码`);
   }

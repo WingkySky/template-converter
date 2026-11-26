@@ -7,6 +7,7 @@ import type { Row, Rows, Cell } from '../../types';
 import { detectColumnMapping } from '../mapping/column-detect';
 import { smartDetectTable } from '../parser/table-detect';
 import type { SpecDraft, ColumnSpec, FormatKind } from './spec-model';
+import { arrayBufferToBase64 } from './base64';
 
 /** 说明区锚点关键词（表头行右侧/下方） */
 const NOTE_ANCHOR_RE = /填表说明|填写说明|注意事项|说明[:：]?$/;
@@ -108,7 +109,7 @@ export async function parseTemplateFile(arrayBuffer: ArrayBuffer): Promise<SpecD
     warnings.push(`检测到填表说明区（锚点「${note.anchor}」），导出时将原样保留`);
   }
 
-  const templateFile = Buffer.from(arrayBuffer).toString('base64');
+  const templateFile = arrayBufferToBase64(arrayBuffer);
 
   return {
     key: '',

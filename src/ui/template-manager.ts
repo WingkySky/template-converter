@@ -13,6 +13,18 @@ import type { SpecDraft, TemplateSpec } from '../core/templates/spec-model';
 let currentDraft: SpecDraft | null = null;
 let onSaved: (() => void) | null = null;
 
+/** 把解析异常转成可操作的提示，而不是抛一堆英文技术细节 */
+export function parseErrorText(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (/不是有效 xlsx|损坏|Cannot read|Invalid|Corrupt|zip|End of stream/i.test(raw)) {
+    return `文件无法读取。请确认：① 是有效的 Excel 文件；② 老式 .xls 请先另存为 .xlsx；③ 文件未加密。\n\n技术信息：${raw}`;
+  }
+  if (/没有工作表|为空/.test(raw)) {
+    return `${raw}\n\n请确认模板至少有一张工作表，且第一行写了表头。`;
+  }
+  return `解析失败：${raw}\n\n若表头不在第一行或含合并单元格，请先整理成标准表格再上传。`;
+}
+
 /** 渲染一个 spec 草稿的确认表（列名 / 字段下拉 / fallback / 置信度） */
 function draftFormHTML(draft: SpecDraft): string {
   const cols = draft.columns.map((col, i) => {
@@ -63,14 +75,21 @@ function render(): void {
   const foot = byId('tm-foot');
   if (!body || !foot) return;
   if (currentDraft) {
-    body.innerHTML = `<div class="tm-fields">
+    body.innerHTML = `<div class="tm-guide tm-guide-draft">
+        <div class="tm-guide-title">核对字段映射</div>
+        <div>系统已预填映射，请逐列确认「对应字段」；标「待确认」的列识别把握较低。不需要导出的列选「— 不识别 —」。</div>
+      </div><div class="tm-fields">
         <label>平台标识 <input id="tm-key" class="tm-input" placeholder="如 aosaix" value="${escapeHTML(currentDraft.key)}"></label>
         <label>显示名称 <input id="tm-name" class="tm-input" placeholder="如 奥赛斯" value="${escapeHTML(currentDraft.name)}"></label>
       </div>${draftFormHTML(currentDraft)}`;
     foot.innerHTML = `<button class="btn btn-primary" data-action="tmSave">${icon('check', 14)} 保存模板</button>
       <button class="btn btn-secondary" data-action="tmBack">返回列表</button>`;
   } else {
-    body.innerHTML = `<div class="tm-tools">
+    body.innerHTML = `<div class="tm-guide">
+        <div class="tm-guide-title">接入新平台模板</div>
+        <div>上传平台提供的空白模板，系统自动识别表头并预填字段映射，确认后保存即可使用。</div>
+        <div class="tm-guide-sub">模板要求：第一行是表头、一列一个字段；右侧「填表说明」等文字会原样保留。支持 .xlsx（老式 .xls 请先另存为 .xlsx）。</div>
+      </div><div class="tm-tools">
         <label class="btn btn-primary btn-sm tm-import">${icon('upload', 13)} 上传平台模板 Excel
           <input type="file" accept=".xlsx,.xls" data-action="tmUploadFile" hidden></label>
       </div>${listHTML()}`;
@@ -129,7 +148,9 @@ export function initTemplateManager(onSavedCallback?: () => void): void {
       collectDraft();
       if (!currentDraft) return;
       if (!currentDraft.key || !currentDraft.name) { alert('请填写平台标识和显示名称'); return; }
-      if (currentDraft.columns.some(c => !c.source)) { alert('请为所有列指定对应字段（不需要的列选「不识别」）'); return; }
+      if (!/^[a-z0-9_-]+$/.test(currentDraft.key)) { alert('平台标识只能用小写字母、数字、下划线或连字符（如 aosaix）'); return; }
+      // 空字符串是合法的「不识别」，只有 undefined/null 才是未填
+      if (currentDraft.columns.some(c => c.source == null)) { alert('请为所有列指定对应字段（不需要的列选「不识别」）'); return; }
       const { confidence: _c, warnings: _w, ...spec } = currentDraft;
       saveUserSpec(spec as TemplateSpec);
       registerSpecTemplate(spec as TemplateSpec);
@@ -157,9 +178,10 @@ export function initTemplateManager(onSavedCallback?: () => void): void {
         currentDraft = await parseTemplateFile(await file.arrayBuffer());
         render();
       } catch (err) {
-        alert(`解析模板失败：${(err as Error).message}`);
+        alert(parseErrorText(err));
+      } finally {
+        input.value = '';
       }
-      input.value = '';
     },
     tmImportFile: el => {
       const input = el as HTMLInputElement;
@@ -167,9 +189,10 @@ export function initTemplateManager(onSavedCallback?: () => void): void {
       if (!file) return;
       file.text().then(json => {
         const n = importSpecs(json);
-        if (n) { alert(`成功导入 ${n} 个模板配置`); render(); }
-      });
-      input.value = '';
+        if (n) { alert(`成功导入 ${n} 个模板配置`); render(); onSaved?.(); }
+      }).catch(err => {
+        alert(`导入备份失败：${err instanceof Error ? err.message : String(err)}`);
+      }).finally(() => { input.value = ''; });
     },
   });
 

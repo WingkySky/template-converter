@@ -574,3 +574,11 @@ body {
 .tm-tools { margin-top: 12px; }
 .tm-import { cursor: pointer; display: inline-flex; align-items: center; }
 .tm-empty { color: var(--text3); font-size: 12px; padding: 16px; text-align: center; }
+.tm-guide {
+  padding: 12px 14px; margin-bottom: 14px; background: var(--surface2);
+  border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px;
+  font-size: 12px; color: var(--text2); line-height: 1.8;
+}
+.tm-guide-title { color: var(--text); font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+.tm-guide-sub { color: var(--text3); margin-top: 4px; }
+.tm-guide-draft { border-left-color: var(--accent2); }

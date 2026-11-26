@@ -136,7 +136,8 @@ interface SpecDraft extends TemplateSpec {
 2. **定位 sheet**：按 `source.sheetName`（缺省第一个）；
 3. **保留说明区**：若 `extras.keepSideNotes`，记录说明区单元格范围（解析期已算好，写入时跳过这些列）；
 4. **逐行写入**：从 `dataStartRow` 起，对每条输出行 `row`，遍历 `spec.columns`：
-   - 取 `row[typeToCol[source]]`；主源空则取 `fallback` 对应列；
+   - **主源按 `row[col.colIndex]` 直接取**（`ctx.rows` 是 `generateOutputData` 产出的目标顺序数组，
+     值已填在对应列位，不是源数据行）；主源空才回退；
    - 按 `format` 处理（`plain2` → 2 位小数金额清洗；`identity` → 身份证/手机号归一）；
    - 写入 `worksheet.getCell(dataRowIdx, colIndex + 1)`；
 5. **返回 WorkbookLike**（与现有 `buildWorkbookForTemplate` 同构，export 管线无需改动）。

@@ -45,6 +45,8 @@ verify*.js
 !tests/fixtures/*.pdf
 !tests/fixtures/baseline
 !tests/fixtures/baseline/**
+!tests/fixtures/templates/
+!tests/fixtures/templates/*.xls
 dist/
 
 # brainstorming visual companion sessions

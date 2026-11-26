@@ -106,7 +106,8 @@ export async function buildWorkbookFromSpec(
 1. `Buffer.from(spec.source.templateFile, 'base64')` → `new ExcelJS.Workbook().xlsx.load(buf)`；
 2. `spec.source.sheetName ? wb.getWorksheet(name) : wb.worksheets[0]`，缺失则 throw 可读错误；
 3. `ctx.rows.forEach((row, i) => { const excelRow = spec.source.dataStartRow + i + 1; ... })`；
-4. 每列：`const meta = ctx.meta[i]`，主源值 = `row[typeToCol[source]]`；
+4. 每列：`const meta = ctx.meta[i]`，**主源值 = `row[col.colIndex]`**（`ctx.rows` 是 generateOutputData
+   的目标顺序输出，值已在对应列位；不是源数据行，切勿用 typeToCol 索引它）；
    空则取 `meta.rawRow[meta.typeToCol[fallback]]`；按 `format` 处理：
    - `raw` → String；
    - `plain2`/`amount` → `sanitizeAmount`（复用 `core/clean/values`）；

@@ -11,9 +11,12 @@ import {
   setResetAllHandler, initUploadArea, initUploadTasksDelegate, initAccumIndicatorDelegate, handleFileInput,
 } from './ui/steps/upload';
 import { initMappingDelegates } from './ui/steps/mapping';
-import { initTemplateDelegates, setGenerateOutputHandler } from './ui/steps/template';
+import { initTemplateDelegates, setGenerateOutputHandler, showTemplateStep } from './ui/steps/template';
 import { initExportPanelHandlers } from './ui/export/controls';
 import { getSelectedTemplates } from './ui/steps/template';
+import { initTemplateManager } from './ui/template-manager';
+import { loadUserSpecs } from './io/template-storage';
+import { setupSpecTemplates } from './core/templates/setup';
 import {
   generateOutput, resetAll, showExportStep, cacheCurrentTemplateOutput,
   getSplitGroups, getSplitGroupCounts, isSplitExportActive, ensureSplitBatches,
@@ -40,6 +43,9 @@ themeBtn.addEventListener('click', () => {
 syncThemeIcon();
 
 // ==================== 装配 ====================
+// 模板 spec：加载本地用户配置 → 合并内置 → 注册（2026-11-26 配置驱动）
+setupSpecTemplates(loadUserSpecs());
+
 initKbPanel();
 initKBConfigPanel();
 initOcrSettingsPanel();
@@ -48,6 +54,11 @@ initUploadTasksDelegate();
 initAccumIndicatorDelegate();
 initMappingDelegates();
 initTemplateDelegates();
+initTemplateManager(() => {
+  // 保存/覆盖模板后刷新卡片列表（若模板步骤可见）
+  const templateStep = byId('step-template');
+  if (templateStep && !templateStep.classList.contains('hidden')) showTemplateStep();
+});
 byId('file-input').addEventListener('change', handleFileInput);
 
 // 编排层接缝（upload/mapping/template 模块不反向依赖 export 编排）

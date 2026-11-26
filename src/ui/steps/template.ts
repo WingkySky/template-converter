@@ -35,11 +35,14 @@ export function showTemplateStep(): void {
   const selectedTemplates = getSelectedTemplates();
   let cardsHTML = '';
   for (const [key, tpl] of Object.entries(TEMPLATES)) {
+    // 配置模板被停用时不展示（setup/register 阶段已按 enabled 过滤，这里再兜一层防御）
+    if (tpl.spec && !tpl.spec.enabled) continue;
     const selected = selectedTemplates.includes(key);
+    const cardIcon = tpl.spec?.icon || CARD_ICONS[key] || 'table';
     cardsHTML += `<div class="template-card ${selected?'selected':''}" data-action="selectTemplate" data-key="${key}">
       <input class="multi-check" type="checkbox" ${selected?'checked':''} tabindex="-1">
-      <div class="name">${icon(CARD_ICONS[key] || 'table', 15)} ${tpl.name}</div>
-      <div class="fields">${tpl.desc}</div>
+      <div class="name">${icon(cardIcon, 15)} ${escapeHTML(tpl.name)}</div>
+      <div class="fields">${escapeHTML(tpl.desc)}</div>
       ${key!=='custom'?`<div style="margin-top:8px;font-size:11px;color:var(--text2);">${escapeHTML(tpl.headers.slice(0,6).join('、'))}${tpl.headers.length>6?'…':''}</div>`:''}
     </div>`;
   }
@@ -57,8 +60,13 @@ export function showTemplateStep(): void {
     </div>`;
   }
 
-  container.innerHTML = `<div class="template-grid">${cardsHTML}</div>${customHTML}
-    ${selectedTemplates.length > 1 ? `<div class="status-msg info">已选择 ${selectedTemplates.length} 个模版：${selectedTemplates.map(k => TEMPLATES[k].name).join('、')}。下一步先预览 ${TEMPLATES[state.targetTemplate!].name}，导出时可一次导出全部所选模版。</div>` : ''}
+  container.innerHTML = `<div class="template-grid">${cardsHTML}
+      <div class="template-card tm-add-card" data-action="openTemplateManager">
+        <div class="name">${icon('edit', 15)} 添加平台模板</div>
+        <div class="fields">上传 Excel 模板，自动识别列并配置新平台</div>
+      </div>
+    </div>${customHTML}
+    ${selectedTemplates.length > 1 ? `<div class="status-msg info">已选择 ${selectedTemplates.length} 个模版：${selectedTemplates.map(k => TEMPLATES[k]?.name || k).join('、')}。下一步先预览 ${TEMPLATES[state.targetTemplate!]?.name || state.targetTemplate}，导出时可一次导出全部所选模版。</div>` : ''}
     <div class="btn-row">
       <button class="btn btn-primary" style="flex:1;padding:12px;font-size:15px;" data-action="confirmTemplate" ${!selectedTemplates.length?'disabled':''}>${state.targetTemplate==='custom'?`${icon('check', 15)} 映射自定义列`:`${icon('check', 15)} 生成转换结果`}</button>
       <button class="btn btn-secondary" data-action="goBack" data-target="step-template">${icon('arrowLeft', 14)} 返回</button>

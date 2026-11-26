@@ -78,7 +78,7 @@ export type Generation =
 - `yidao`：`pattern:'{batchNo}_移步到岗'`，`fallbackPattern:'移步到岗_转换结果_{date}'`
 - `shenbianyun`：`pattern:'{batchNo}_身边云'`，`fallbackPattern:'身边云_转换结果_{date}'`
 - `youyi`：`pattern:'本公司_转换结果_{date}'`，`fallbackPattern:'本公司_转换结果_{date}'`（无 batchNo 分支）
-- `custom`：`pattern:'自定义_转换结果_{date}'`，`fallbackPattern:'自定义_转换结果_{date}'`（注意旧代码用的是 `FILE_NAME='自定义'` 常量，与 `name` 恰巧同值，spec 里直接写死"自定义"）
+- `custom`：`pattern:'自定义_转换结果_{date}'`，`fallbackPattern:'自定义_转换结果_{date}'`（注意：卡片显示名 `name` 是「自定义模版」，但旧代码用 `FILE_NAME='自定义'` 常量命名文件——两者不同，spec 里 `name` 保留「自定义模版」、`naming` 写死「自定义」）
 `capabilities`：`yidao/shenbianyun/youyi/custom` 全部 `supportsSplit:true`；`supportsBatchNo` 仅 `yidao/shenbianyun` 为 `true`。
 
 ### 3.5 旧模板 `.ts` 文件瘦身

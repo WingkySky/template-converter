@@ -20,9 +20,9 @@ describe('parseTemplateFile', () => {
     expect(draft.extras.keepSideNotes).toBe(true);
     expect(draft.extras.noteAnchor).toBe('填表说明：');
     expect(draft.warnings.some(w => w.includes('手机号/身份证号'))).toBe(true);
-    expect(draft.source.headerRow).toBe(0);
-    expect(draft.source.dataStartRow).toBe(1);
-    expect(draft.source.templateFile).toBeTruthy();
+    expect(draft.source!.headerRow).toBe(0);
+    expect(draft.source!.dataStartRow).toBe(1);
+    expect(draft.source!.templateFile).toBeTruthy();
   });
 
   it('空列（F 列说明区）不进入 columns', async () => {

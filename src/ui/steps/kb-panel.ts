@@ -3,8 +3,9 @@
 import { escapeHTML, byId } from '../dom';
 import { clearKBStorage, loadKB, onKBChanged } from '../../io/kb-storage';
 import {
-  downloadKBSample, exportKBToExcel, handleKBUpload, handleKBConfigUpload, handleKBImport,
+  downloadKBSample, handleKBUpload, handleKBConfigUpload,
 } from '../../io/kb-transfer';
+import { exportBackupBundle, handleBundleImport } from '../../io/template-transfer';
 
 // 清空知识库（确认交互属 UI；存储清理在 io/kb-storage）
 export function clearKB(): void {
@@ -55,10 +56,10 @@ export function initKbPanel(): void {
   // 隐藏 file input 的 change
   on('kb-upload-input', 'change', handleKBUpload);
   on('kb-config-upload-input', 'change', handleKBConfigUpload);
-  on('kb-import-input', 'change', handleKBImport);
+  on('kb-import-input', 'change', (e) => { void handleBundleImport(e); });
 
   // 功能按钮
   on('kb-btn-sample', 'click', downloadKBSample);
-  on('kb-btn-export', 'click', exportKBToExcel);
+  on('kb-btn-export', 'click', () => { void exportBackupBundle(); });
   on('kb-btn-clear', 'click', clearKB);
 }

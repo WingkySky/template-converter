@@ -16,6 +16,7 @@ beforeEach(() => {
 function makeSpec(key = 'p1', name = '平台一'): TemplateSpec {
   return {
     key, name, icon: 'table', desc: '', origin: 'user', enabled: true,
+    generation: { mode: 'clone' },
     source: { templateFile: 'AAAA', headerRow: 0, dataStartRow: 1 },
     columns: [{ header: '姓名', colIndex: 0, source: 'name' }],
     extras: { keepSideNotes: false },

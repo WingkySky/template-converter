@@ -1,16 +1,9 @@
-// 模版注册表（设计文档 5.1）—— 四个目标模版收敛为统一 TemplateDefinition，
-// buildWorkbookForTemplate / buildFileNameForTemplate 查表分发，主流程不再含模版特判分支；
-// 新增平台模版 = 新增一个模版文件 + 在 TEMPLATES 注册一行。
-// buildFileName 返回不含扩展名的文件名主体，扩展名由 buildFileNameForTemplate 统一追加
-// （原 getExportFileNameForTemplate：批次号存在 → `${batchNo}_${name}.${ext}`，
-//   否则 → `${name}_转换结果_${getTodayStr()}.${ext}`）。
+// 模版注册表（2026-11-26 统一 spec）——TEMPLATES 为空容器，由 setup.ts 装配所有内置 spec。
+// 所有模板（含旧 4 个）都是 TemplateSpec，spec.generation 决定走 builder 还是 clone。
+// buildFileName 返回不含扩展名的文件名主体，扩展名由 buildFileNameForTemplate 统一追加。
 import type { Rows, OutputRowMeta } from '../../types';
 import type { KB } from '../kb/model';
 import type { WorkbookLike } from '../export/zip';
-import { yidaoTemplate } from './yidao';
-import { shenbianyunTemplate } from './shenbianyun';
-import { youyiTemplate } from './youyi';
-import { customTemplate } from './custom';
 import type { TemplateSpec } from './spec-model';
 import { specToFields } from './spec-model';
 import { buildWorkbookFromSpec } from './spec-engine';
@@ -37,19 +30,14 @@ export interface TemplateDefinition {
   fieldMap: Record<string, string>;
   buildWorkbook(ctx: TemplateContext): Promise<WorkbookLike>;
   buildFileName(ctx: TemplateContext): string;
-  supportsSplit: boolean;          // custom 为 true（跟随通用拆分）
-  supportsBatchNo: boolean;        // yidao/shenbianyun true，youyi/custom false
-  /** 配置模板才有；无 spec 的模板一律走原 builders 分支（2026-11-26） */
-  spec?: TemplateSpec;
+  supportsSplit: boolean;          // 跟随通用拆分
+  supportsBatchNo: boolean;        // 是否参与批次号命名
+  /** 所有模板都有 spec（2026-11-26 统一）——generation 决定生成路径 */
+  spec: TemplateSpec;
 }
 
-// 模版注册表（key 顺序即模版选择卡片的展示顺序，与原 TEMPLATES 一致）
-export const TEMPLATES: Record<string, TemplateDefinition> = {
-  yidao: yidaoTemplate,
-  shenbianyun: shenbianyunTemplate,
-  youyi: youyiTemplate,
-  custom: customTemplate,
-};
+// 模版注册表：空容器，由 setupSpecTemplates() 装配（所有模板均为 spec 驱动）
+export const TEMPLATES: Record<string, TemplateDefinition> = {};
 
 /** 按 key 查模版定义 */
 export function getTemplate(key: string): TemplateDefinition {
@@ -92,7 +80,12 @@ export function registerSpecTemplate(spec: TemplateSpec): void {
     buildFileName(ctx) {
       return renderNaming(spec.naming, ctx, spec.name);
     },
-    supportsSplit: true,
-    supportsBatchNo: spec.naming.pattern.includes('{batchNo}'),
+    supportsSplit: spec.capabilities?.supportsSplit ?? true,
+    supportsBatchNo: spec.capabilities?.supportsBatchNo ?? spec.naming.pattern.includes('{batchNo}'),
   };
+}
+
+/** 清空注册表（setup 重装时用） */
+export function clearTemplates(): void {
+  for (const key of Object.keys(TEMPLATES)) delete TEMPLATES[key];
 }

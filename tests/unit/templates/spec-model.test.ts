@@ -1,7 +1,7 @@
 // TemplateSpec 纯数据模型 + 派生/合并纯函数测试（2026-11-26 设计）
 import { describe, it, expect } from 'vitest';
 import {
-  specToFields, mergeSpecs, enabledSpecs, isTemplateSpec, type TemplateSpec,
+  specToFields, mergeSpecs, enabledSpecs, isTemplateSpec, upgradeLegacySpec, type TemplateSpec,
 } from '../../../src/core/templates/spec-model';
 
 function makeAosaixSpec(overrides: Partial<TemplateSpec> = {}): TemplateSpec {
@@ -12,6 +12,7 @@ function makeAosaixSpec(overrides: Partial<TemplateSpec> = {}): TemplateSpec {
     desc: '佣金发放模板',
     origin: 'builtin',
     enabled: true,
+    generation: { mode: 'clone' },
     source: { templateFile: 'base64placeholder', sheetName: 'Sheet1', headerRow: 0, dataStartRow: 1 },
     columns: [
       { header: '姓名', colIndex: 0, source: 'name', format: 'raw' },
@@ -74,5 +75,32 @@ describe('isTemplateSpec', () => {
     expect(isTemplateSpec(null)).toBe(false);
     expect(isTemplateSpec({ ...makeAosaixSpec(), columns: 'bad' })).toBe(false);
     expect(isTemplateSpec({ ...makeAosaixSpec(), source: {} })).toBe(false);
+  });
+});
+
+describe('generation 判别式（2026-11-26 统一 spec）', () => {
+  it('builder 模式无 source 合法；clone 模式无 source 非法', () => {
+    const base = makeAosaixSpec();
+    const builderSpec = { ...base, generation: { mode: 'builder', builder: 'yidao' }, source: undefined };
+    expect(isTemplateSpec(builderSpec)).toBe(true);
+    expect(isTemplateSpec({ ...base, generation: { mode: 'clone' }, source: undefined })).toBe(false);
+  });
+  it('非法 builder 名被拒', () => {
+    expect(isTemplateSpec({ ...makeAosaixSpec(), generation: { mode: 'builder', builder: 'bogus' } })).toBe(false);
+  });
+  it('缺 generation 的 spec 被拒（新数据必须合规）', () => {
+    const { generation: _g, ...legacy } = makeAosaixSpec();
+    expect(isTemplateSpec(legacy)).toBe(false);
+  });
+});
+
+describe('upgradeLegacySpec（version:1 兼容）', () => {
+  it('给无 generation 的旧 spec 补 clone，已有 generation 的原样返回', () => {
+    const { generation: _g, ...legacy } = makeAosaixSpec();
+    const upgraded = upgradeLegacySpec(legacy as TemplateSpec);
+    expect(upgraded.generation).toEqual({ mode: 'clone' });
+    expect(isTemplateSpec(upgraded)).toBe(true);
+    const current = makeAosaixSpec();
+    expect(upgradeLegacySpec(current)).toBe(current);
   });
 });

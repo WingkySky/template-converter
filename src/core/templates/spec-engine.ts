@@ -2,11 +2,32 @@
 // 保真红线：只写 columns 命中单元格的 value，样式/说明区/合并单元格/列宽一律不碰。
 // 设计文档：docs/superpowers/specs/2026-11-26-template-config-design.md
 import ExcelJS from 'exceljs';
-import type { TemplateSpec, ColumnSpec, FormatKind } from './spec-model';
+import type { TemplateSpec, ColumnSpec, FormatKind, Generation } from './spec-model';
 import type { TemplateContext } from './registry';
 import type { WorkbookLike } from '../export/zip';
 import { sanitizeAmount, cleanValue } from '../clean/values';
+import { buildYidaoWorkbook, buildShenbianyunWorkbookCore, buildYouyiWorkbook, buildGenericWorkbook } from '../export/builders';
+import { generateConfigSheet, generateTaskListSheet } from '../kb/task';
 import type { Cell } from '../../types';
+
+/** builder 模式：转发原 builders，参数逐一照抄旧 4 个 .ts（compare 基线命门，禁止改动） */
+function buildFromBuilder(builder: Extract<Generation, { mode: 'builder' }>['builder'], ctx: TemplateContext): Promise<WorkbookLike> {
+  switch (builder) {
+    case 'yidao':
+      return Promise.resolve(buildYidaoWorkbook(ctx.headers, ctx.rows));
+    case 'shenbianyun':
+      return buildShenbianyunWorkbookCore(ctx.headers, ctx.rows, ctx.batchNo, {
+        plainAmount: ctx.options.plainAmount,
+      });
+    case 'youyi':
+      // deps 形参在 builders.ts 标为 types.KB，实参为 core/kb/model 的 KB（运行时同源）——沿用旧 as never
+      return Promise.resolve(buildYouyiWorkbook(ctx.headers, ctx.rows, {
+        kb: ctx.kb, generateConfigSheet, generateTaskListSheet,
+      } as never));
+    case 'custom':
+      return Promise.resolve(buildGenericWorkbook(ctx.headers, ctx.rows));
+  }
+}
 
 /** 按格式化策略处理单元格值；返回 ExcelJS 可写值（金额写 number，其余写 string） */
 function formatValue(raw: Cell, format: FormatKind | undefined, sourceType: string): string | number {
@@ -48,9 +69,15 @@ export async function buildWorkbookFromSpec(
   spec: TemplateSpec,
   ctx: TemplateContext,
 ): Promise<WorkbookLike> {
+  // 统一 spec 分发：builder 走原 builders（输出零变化），clone 走下方克隆引擎
+  if (spec.generation.mode === 'builder') {
+    return buildFromBuilder(spec.generation.builder, ctx);
+  }
+  const source = spec.source;
+  if (!source) throw new Error(`模板「${spec.name}」缺少模板文件配置，无法克隆生成`);
   let buffer: ArrayBuffer;
   try {
-    const bytes = Buffer.from(spec.source.templateFile, 'base64');
+    const bytes = Buffer.from(source.templateFile, 'base64');
     buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   } catch {
     throw new Error(`模板「${spec.name}」的 base64 数据损坏，无法解码`);
@@ -63,13 +90,13 @@ export async function buildWorkbookFromSpec(
     throw new Error(`模板「${spec.name}」文件损坏或不是有效 xlsx：${(err as Error).message}`);
   }
 
-  const ws = spec.source.sheetName
-    ? wb.getWorksheet(spec.source.sheetName)
+  const ws = source.sheetName
+    ? wb.getWorksheet(source.sheetName)
     : wb.worksheets[0];
-  if (!ws) throw new Error(`模板「${spec.name}」中找不到工作表「${spec.source.sheetName}」`);
+  if (!ws) throw new Error(`模板「${spec.name}」中找不到工作表「${source.sheetName}」`);
 
   ctx.rows.forEach((row, rowIdx) => {
-    const excelRow = spec.source.dataStartRow + rowIdx + 1;
+    const excelRow = source.dataStartRow + rowIdx + 1;
     const meta = ctx.meta[rowIdx];
     for (const col of spec.columns) {
       const value = resolveCellValue(col, row, meta);

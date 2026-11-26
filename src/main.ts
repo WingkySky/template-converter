@@ -55,7 +55,8 @@ initAccumIndicatorDelegate();
 initMappingDelegates();
 initTemplateDelegates();
 initTemplateManager(() => {
-  // 保存/覆盖模板后刷新卡片列表（若模板步骤可见）
+  // 保存/停用/删除模板后，重新装配注册表（TEMPLATES 立即同步），再刷新卡片列表
+  setupSpecTemplates(loadUserSpecs());
   const templateStep = byId('step-template');
   if (templateStep && !templateStep.classList.contains('hidden')) showTemplateStep();
 });

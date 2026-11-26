@@ -8,6 +8,10 @@ import {
 } from '../../../src/ui/steps/template';
 import { stubDom, resetState } from './test-support';
 import type { StubDom } from './test-support';
+import { setupSpecTemplates } from '../../../src/core/templates/setup';
+
+// 统一 spec 后 TEMPLATES 由 setup 装配；卡片渲染测试需要内置模板存在
+setupSpecTemplates([]);
 
 let dom: StubDom;
 beforeEach(() => { dom = stubDom(); resetState(); });

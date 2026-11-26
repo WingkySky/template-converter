@@ -5,6 +5,19 @@
 /** 单元格值格式化策略 */
 export type FormatKind = 'raw' | 'plain2' | 'amount' | 'identity';
 
+/** 生成方式判别式（2026-11-26 统一 spec）：
+ *  - builder：走原 builders 代码重建工作簿（旧 4 模板，输出字节级不变，无底版）
+ *  - clone：读 source.templateFile 克隆原表填数据（新平台） */
+export type Generation =
+  | { mode: 'builder'; builder: 'yidao' | 'shenbianyun' | 'youyi' | 'custom' }
+  | { mode: 'clone' };
+
+/** 模板能力开关（从旧 TemplateDefinition 的 supports* 搬到 spec，纯数据） */
+export interface Capabilities {
+  supportsSplit: boolean;
+  supportsBatchNo: boolean;
+}
+
 /** 单列规格：目标列索引 + 源字段 + 可选备源 + 格式化 */
 export interface ColumnSpec {
   /** 目标表头文本（解析得到，用于展示与列定位） */
@@ -35,8 +48,12 @@ export interface TemplateSpec {
   origin: 'builtin' | 'user';
   /** 是否启用；false 时卡片不展示、不参与导出 */
   enabled: boolean;
-  /** 模板文件与版式 */
-  source: {
+  /** 生成方式（必填）——决定走原 builders 还是克隆底版 */
+  generation: Generation;
+  /** 能力开关；缺省按 {supportsSplit:true, supportsBatchNo:false} 处理 */
+  capabilities?: Capabilities;
+  /** 模板文件与版式；builder 模式无底版，此字段缺省 */
+  source?: {
     /** base64 编码的 xlsx 模板（内置随包，用户存本地） */
     templateFile: string;
     /** 目标 sheet，缺省取第一个 */
@@ -106,6 +123,13 @@ export function enabledSpecs(specs: TemplateSpec[]): TemplateSpec[] {
   return specs.filter(s => s.enabled);
 }
 
+/** 兼容 version:1 旧备份：无 generation 的 spec 补 clone（旧格式只有克隆模板）。
+ * 已有 generation 的对象原样返回（引用不变），便于导入边界无侵入升级。 */
+export function upgradeLegacySpec(spec: TemplateSpec): TemplateSpec {
+  if ((spec as { generation?: unknown }).generation) return spec;
+  return { ...spec, generation: { mode: 'clone' } };
+}
+
 /** 运行时校验一个未知对象是否为合法 TemplateSpec（导入备份用） */
 export function isTemplateSpec(value: unknown): value is TemplateSpec {
   if (!value || typeof value !== 'object') return false;
@@ -114,9 +138,20 @@ export function isTemplateSpec(value: unknown): value is TemplateSpec {
   if (typeof v.name !== 'string' || typeof v.icon !== 'string' || typeof v.desc !== 'string') return false;
   if (v.origin !== 'builtin' && v.origin !== 'user') return false;
   if (typeof v.enabled !== 'boolean') return false;
-  if (!v.source || typeof v.source !== 'object') return false;
-  const src = v.source as Record<string, unknown>;
-  if (typeof src.templateFile !== 'string' || typeof src.headerRow !== 'number' || typeof src.dataStartRow !== 'number') return false;
+
+  // generation 判别式：决定 source/columns 的校验口径
+  const gen = v.generation as { mode?: unknown; builder?: unknown } | undefined;
+  if (!gen || typeof gen !== 'object') return false;
+  if (gen.mode === 'builder') {
+    if (!['yidao', 'shenbianyun', 'youyi', 'custom'].includes(gen.builder as string)) return false;
+  } else if (gen.mode === 'clone') {
+    if (!v.source || typeof v.source !== 'object') return false;
+    const src = v.source as Record<string, unknown>;
+    if (typeof src.templateFile !== 'string' || typeof src.headerRow !== 'number' || typeof src.dataStartRow !== 'number') return false;
+  } else {
+    return false;
+  }
+
   if (!Array.isArray(v.columns)) return false;
   if (!v.extras || typeof v.extras !== 'object') return false;
   if (typeof (v.extras as Record<string, unknown>).keepSideNotes !== 'boolean') return false;

@@ -6,6 +6,10 @@ import {
 } from '../../../src/ui/export/controls';
 import type { SplitGroup } from '../../../src/core/export/split-core';
 import { state } from '../../../src/state';
+import { setupSpecTemplates } from '../../../src/core/templates/setup';
+
+// 统一 spec 后 TEMPLATES 由 setup 装配；测试需要内置模板存在
+setupSpecTemplates([]);
 
 function makeDeps(overrides: Partial<ExportControlsDeps> = {}): ExportControlsDeps {
   return {

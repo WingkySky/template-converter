@@ -22,6 +22,9 @@ export async function getLegacy() {
   const modelMod = await import('../../src/core/kb/model');
   const kbStorageMod = await import('../../src/io/kb-storage');
   const registryMod = await import('../../src/core/templates/registry');
+  // 2026-11-26 统一 spec：TEMPLATES 改为空容器，此处必须装配内置 spec（只装内置，输出与旧静态定义一致）
+  const { setupSpecTemplates } = await import('../../src/core/templates/setup');
+  setupSpecTemplates([]);
   // 阶段 3 接缝：步骤模块的 confirmTemplate→generateOutput / resetAll 委托需要装配
   const { setExportControlsDeps } = await import('../../src/ui/export/controls');
   const { setPreviewTableDeps } = await import('../../src/ui/export/preview-table');

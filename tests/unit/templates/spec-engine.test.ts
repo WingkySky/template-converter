@@ -25,7 +25,7 @@ beforeAll(async () => {
 function makeSpec(): TemplateSpec {
   return {
     key: 'aosaix', name: '奥赛斯', icon: 'table', desc: '佣金发放模板',
-    origin: 'builtin', enabled: true,
+    origin: 'builtin', enabled: true, generation: { mode: 'clone' },
     source: { templateFile: AOSAIX_TEMPLATE_B64, sheetName: 'Sheet1', headerRow: 0, dataStartRow: 1 },
     columns: [
       { header: '姓名', colIndex: 0, source: 'name', format: 'raw' },
@@ -115,14 +115,14 @@ describe('buildWorkbookFromSpec', () => {
 
   it('sheet 缺失时 reject 且信息可读', async () => {
     const spec = makeSpec();
-    spec.source.sheetName = '不存在的sheet';
+    spec.source!.sheetName = '不存在的sheet';
     const ctx = makeCtx([], {}, []);
     await expect(buildWorkbookFromSpec(spec, ctx)).rejects.toThrow('不存在的sheet');
   });
 
   it('模板 base64 损坏时 reject', async () => {
     const spec = makeSpec();
-    spec.source.templateFile = 'not-valid-base64!!!';
+    spec.source!.templateFile = 'not-valid-base64!!!';
     const ctx = makeCtx([], {}, []);
     await expect(buildWorkbookFromSpec(spec, ctx)).rejects.toThrow();
   });

@@ -13,14 +13,11 @@ import {
 } from '../core/kb/task';
 import { loadKB, saveKB } from './kb-storage';
 
-// 导出知识库为Excel备份文件（用户看到中文列名，内部仍保存JSON结构）
-export function exportKBToExcel(): void {
+/** 构建知识库备份工作簿（抽出供 ZIP 总包复用）；知识库为空返回 null */
+export function buildKBWorkbook(): XLSX.WorkBook | null {
   const kb = loadKB();
   const count = Object.keys(kb.shangSheMap).length;
-  if (count === 0) {
-    alert('知识库为空，无法导出');
-    return;
-  }
+  if (count === 0) return null;
 
   const wb = XLSX.utils.book_new();
   const mainWs = XLSX.utils.aoa_to_sheet(knowledgeRowsFromKB(kb));
@@ -46,6 +43,16 @@ export function exportKBToExcel(): void {
   platWs['!cols'] = [{ wch: 20 }, { wch: 40 }];
   XLSX.utils.book_append_sheet(wb, platWs, '平台税源地映射');
 
+  return wb;
+}
+
+// 导出知识库为Excel备份文件（用户看到中文列名，内部仍保存JSON结构）
+export function exportKBToExcel(): void {
+  const wb = buildKBWorkbook();
+  if (!wb) {
+    alert('知识库为空，无法导出');
+    return;
+  }
   const d = new Date();
   XLSX.writeFile(wb, `知识库备份_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.xlsx`);
 }

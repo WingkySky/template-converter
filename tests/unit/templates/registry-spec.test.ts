@@ -1,15 +1,19 @@
 // registry spec 衔接测试：注册 spec 模板、命名渲染、无 spec 走原分支
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TEMPLATES, getTemplate, registerSpecTemplate, buildWorkbookForTemplate, renderNaming } from '../../../src/core/templates/registry';
+import { setupSpecTemplates } from '../../../src/core/templates/setup';
 import type { TemplateSpec } from '../../../src/core/templates/spec-model';
 import type { TemplateContext } from '../../../src/core/templates/registry';
+
+// 统一 spec 后 TEMPLATES 是空容器，测试内先装内置 spec
+setupSpecTemplates([]);
 
 const MINI_XLSX_B64 = ''; // 命名/派生测试不构建工作簿，留空即可
 
 function makeSpec(overrides: Partial<TemplateSpec> = {}): TemplateSpec {
   return {
     key: 'testplat', name: '测试平台', icon: 'table', desc: '测试',
-    origin: 'user', enabled: true,
+    origin: 'user', enabled: true, generation: { mode: 'clone' },
     source: { templateFile: MINI_XLSX_B64, headerRow: 0, dataStartRow: 1 },
     columns: [
       { header: '姓名', colIndex: 0, source: 'name' },
@@ -64,12 +68,14 @@ describe('registerSpecTemplate', () => {
     expect(getTemplate('testplat').fieldMap).toEqual({ name: '姓名', idCard: '身份' });
   });
 
-  it('无 spec 的现有模板 fieldMap/headers 保持原样', () => {
+  it('旧 4 模板已纳入统一 spec，fieldMap/headers 派生结果与原定义一致', () => {
     expect(getTemplate('yidao').headers).toEqual(['姓名', '身份证', '手机号', '开户银行', '银行卡号', '税前金额']);
     expect(getTemplate('yidao').fieldMap).toEqual({
       name: '姓名', idCard: '身份证', phone: '手机号', bankName: '开户银行', bankCard: '银行卡号', amount: '税前金额',
     });
-    expect(getTemplate('yidao').spec).toBeUndefined();
+    expect(getTemplate('yidao').spec?.generation).toEqual({ mode: 'builder', builder: 'yidao' });
+    expect(getTemplate('yidao').supportsBatchNo).toBe(true);
+    expect(getTemplate('youyi').supportsBatchNo).toBe(false);
   });
 
   it('重复注册同 key 覆盖旧定义', () => {
@@ -80,7 +86,7 @@ describe('registerSpecTemplate', () => {
 });
 
 describe('buildWorkbookForTemplate 分发', () => {
-  it('无 spec 的模板仍走原 builders 分支（yidao 工作簿可构建）', async () => {
+  it('builder 模式的旧模板仍走原 builders（yidao 工作簿可构建）', async () => {
     const wb = await buildWorkbookForTemplate('yidao', makeCtx());
     expect(wb).toBeTruthy();
   });

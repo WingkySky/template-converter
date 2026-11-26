@@ -4,10 +4,10 @@ import { byId, escapeHTML, delegateAction } from './dom';
 import { icon } from './icons';
 import { parseTemplateFile } from '../core/templates/spec-parser';
 import { registerSpecTemplate, TEMPLATES } from '../core/templates/registry';
-import { BUILTIN_SPECS } from '../core/templates/setup';
+import { BUILTIN_SPECS, allSpecs } from '../core/templates/setup';
 import { COL_TYPE_LABELS } from '../core/mapping/column-detect';
 import { loadUserSpecs, saveUserSpec, deleteUserSpec } from '../io/template-storage';
-import { exportSpecs, importSpecs } from '../io/template-transfer';
+import { exportBackupBundle, importSpecs } from '../io/template-transfer';
 import type { SpecDraft, TemplateSpec } from '../core/templates/spec-model';
 
 let currentDraft: SpecDraft | null = null;
@@ -31,10 +31,10 @@ function draftFormHTML(draft: SpecDraft): string {
     ${draft.warnings.length ? `<div class="tm-warnings">${draft.warnings.map(w => `<div>· ${escapeHTML(w)}</div>`).join('')}</div>` : ''}`;
 }
 
-/** 渲染列表视图（内置 + 用户） */
+/** 渲染列表视图（内置 + 用户，统一 allSpecs 合并：用户同 key 覆盖内置） */
 function listHTML(): string {
   const user = loadUserSpecs();
-  const rows = [...BUILTIN_SPECS, ...user].map(spec => {
+  const rows = allSpecs(user).map(spec => {
     const isUser = spec.origin === 'user';
     return `<div class="tm-row">
       <div class="tm-row-main">
@@ -139,13 +139,13 @@ export function initTemplateManager(onSavedCallback?: () => void): void {
     tmToggle: el => {
       const key = el.dataset.key || '';
       const spec = loadUserSpecs().find(s => s.key === key);
-      if (spec) { saveUserSpec({ ...spec, enabled: !spec.enabled }); render(); return; }
+      if (spec) { saveUserSpec({ ...spec, enabled: !spec.enabled }); render(); onSaved?.(); return; }
       // 内置 spec 的停用状态记在本地覆盖里（origin 仍为 builtin，避免被当作用户模板导出）
       const builtin = BUILTIN_SPECS.find(s => s.key === key);
-      if (builtin) { saveUserSpec({ ...builtin, enabled: !builtin.enabled }); render(); }
+      if (builtin) { saveUserSpec({ ...builtin, enabled: !builtin.enabled }); render(); onSaved?.(); }
     },
-    tmDelete: el => { deleteUserSpec(el.dataset.key || ''); render(); },
-    tmExport: () => exportSpecs(),
+    tmDelete: el => { deleteUserSpec(el.dataset.key || ''); render(); onSaved?.(); },
+    tmExport: () => { void exportBackupBundle(); },
   });
 
   delegateAction(overlay, 'change', {

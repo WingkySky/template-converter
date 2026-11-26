@@ -117,6 +117,7 @@ export async function parseTemplateFile(arrayBuffer: ArrayBuffer): Promise<SpecD
     desc: '',
     origin: 'user',
     enabled: true,
+    generation: { mode: 'clone' },
     source: {
       templateFile,
       sheetName: ws.name,

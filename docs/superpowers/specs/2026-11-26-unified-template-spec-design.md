@@ -6,9 +6,9 @@
 
 ## 1. 背景与问题
 
-上一个迭代引入了配置驱动的 `TemplateSpec`，但它只覆盖新平台（奥赛斯），形成了**双轨制**：
+上一个迭代引入了配置驱动的 `TemplateSpec`，但它只覆盖新平台（奥塞斯），形成了**双轨制**：
 
-| | 旧 4 模板（移步到岗/身边云/本公司/自定义） | 新模板（奥赛斯） |
+| | 旧 4 模板（移步到岗/身边云/本公司/自定义） | 新模板（奥塞斯） |
 |---|---|---|
 | 定义 | 硬编码 `.ts`（`TemplateDefinition` 无 `spec`） | `TemplateSpec` 纯数据 |
 | 注册 | `TEMPLATES` 静态字面量 | `registerSpecTemplate()` |
@@ -54,7 +54,7 @@ export type Generation =
 ### 3.2 `source` 改为可选
 
 `source?: { templateFile; sheetName?; headerRow; dataStartRow }`。
-奥赛斯 spec 不变；4 个旧模板 spec 不带 `source`。
+奥塞斯 spec 不变；4 个旧模板 spec 不带 `source`。
 
 ### 3.3 校验函数调整
 
@@ -118,7 +118,7 @@ if (spec.generation.mode === 'builder') {
 
 ## 6. 可控管理层（`setup.ts` / `template-storage.ts` / `template-manager.ts`）
 
-- `BUILTIN_SPECS` 从 `[aosaixSpec]` 扩为 5 项（4 旧 + 奥赛斯）。
+- `BUILTIN_SPECS` 从 `[aosaixSpec]` 扩为 5 项（4 旧 + 奥塞斯）。
 - `setupSpecTemplates(userSpecs)`：`mergeSpecs(BUILTIN_SPECS, userSpecs)` 后，只对 `enabled` 的 spec 调 `registerSpecTemplate()`。停用的 spec 不注册 → 卡片不显示、不参与导出。
 - 管理界面列表数据源统一为 `mergeSpecs(BUILTIN_SPECS, loadUserSpecs())`，旧模板出现在列表里。
 - **可控边界**：对旧模板（`generation.mode==='builder'`）隐藏字段映射确认入口；编辑时只允许改 `name/icon/desc/enabled`。保存时从原 spec 继承 `columns/generation/naming/capabilities`，防止列映射被篡改。

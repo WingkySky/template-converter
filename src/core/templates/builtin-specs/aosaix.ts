@@ -1,10 +1,10 @@
-// 奥赛斯内置模板 spec（由 佣金发放-佣金账户模板.xls 生成，勿手改 base64）
+// 奥塞斯内置模板 spec（由 佣金发放-佣金账户模板.xls 生成，勿手改 base64）
 import type { TemplateSpec } from '../spec-model';
 
 export const aosaixSpec: TemplateSpec = {
   "key": "aosaix",
   order: 4,
-  "name": "奥赛斯",
+  "name": "奥塞斯",
   "icon": "table",
   "desc": "佣金发放模板（保留填表说明）",
   "origin": "builtin",
@@ -48,7 +48,7 @@ export const aosaixSpec: TemplateSpec = {
     "noteAnchor": "填表说明："
   },
   "naming": {
-    "pattern": "{batchNo}_奥赛斯",
-    "fallbackPattern": "奥赛斯_转换结果_{date}"
+    "pattern": "{batchNo}_奥塞斯",
+    "fallbackPattern": "奥塞斯_转换结果_{date}"
   }
 };

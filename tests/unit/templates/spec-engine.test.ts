@@ -7,7 +7,7 @@ import type { TemplateContext } from '../../../src/core/templates/registry';
 
 let AOSAIX_TEMPLATE_B64: string;
 
-/** 构造一份模拟奥赛斯模板：A1:D1 表头，F1:F4 填表说明，G1 加粗样式用于验证保真 */
+/** 构造一份模拟奥塞斯模板：A1:D1 表头，F1:F4 填表说明，G1 加粗样式用于验证保真 */
 beforeAll(async () => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Sheet1');
@@ -24,7 +24,7 @@ beforeAll(async () => {
 
 function makeSpec(): TemplateSpec {
   return {
-    key: 'aosaix', name: '奥赛斯', icon: 'table', desc: '佣金发放模板',
+    key: 'aosaix', name: '奥塞斯', icon: 'table', desc: '佣金发放模板',
     origin: 'builtin', enabled: true, generation: { mode: 'clone' },
     source: { templateFile: AOSAIX_TEMPLATE_B64, sheetName: 'Sheet1', headerRow: 0, dataStartRow: 1 },
     columns: [
@@ -34,7 +34,7 @@ function makeSpec(): TemplateSpec {
       { header: '佣金摘要', colIndex: 3, source: 'note', format: 'raw' },
     ],
     extras: { keepSideNotes: true, noteAnchor: '填表说明：' },
-    naming: { pattern: '{batchNo}_奥赛斯', fallbackPattern: '奥赛斯_转换结果_{date}' },
+    naming: { pattern: '{batchNo}_奥塞斯', fallbackPattern: '奥塞斯_转换结果_{date}' },
   };
 }
 

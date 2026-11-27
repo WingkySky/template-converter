@@ -321,7 +321,7 @@ npm run build:single     # 成功，dist-single/index.html 更新
 
 - [ ] **Step 5.7: 浏览器冒烟**
 
-启动 dev server，确认：模板步骤显示 5 个卡片（含奥赛斯）；管理界面列出 5 个内置；顶部导出产生 zip，导入 zip 能还原。
+启动 dev server，确认：模板步骤显示 5 个卡片（含奥塞斯）；管理界面列出 5 个内置；顶部导出产生 zip，导入 zip 能还原。
 
 ---
 

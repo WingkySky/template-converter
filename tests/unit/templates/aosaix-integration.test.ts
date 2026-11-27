@@ -1,4 +1,4 @@
-// 奥赛斯端到端集成测试：内置 spec 注册 → generateOutputData → spec-engine 导出 → 核对保真
+// 奥塞斯端到端集成测试：内置 spec 注册 → generateOutputData → spec-engine 导出 → 核对保真
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { Rows, OutputRowMeta } from '../../../src/types';
 import type { KB } from '../../../src/core/kb/model';
@@ -20,15 +20,15 @@ async function wbFromResult(result: unknown): Promise<ExcelJS.Workbook> {
   return wb;
 }
 
-describe('奥赛斯内置 spec 集成', () => {
+describe('奥塞斯内置 spec 集成', () => {
   it('注册后 TEMPLATES 含 aosaix，派生命名含批次号', () => {
     expect(TEMPLATES['aosaix']).toBeTruthy();
-    expect(getTemplate('aosaix').name).toBe('奥赛斯');
+    expect(getTemplate('aosaix').name).toBe('奥塞斯');
     expect(getTemplate('aosaix').headers).toEqual(['姓名', '手机号/身份证号', '佣金', '佣金摘要']);
     expect(getTemplate('aosaix').supportsBatchNo).toBe(true);
     expect(getTemplate('aosaix').buildFileName({
       headers: [], rows: [], meta: [], batchNo: 'B001', kb: KB_EMPTY, options: { plainAmount: true },
-    })).toBe('B001_奥赛斯');
+    })).toBe('B001_奥塞斯');
   });
 
   it('完整链路：源数据 → 生成 → 导出，身份证优先、fallback 手机号、金额 2 位、说明区保留', async () => {

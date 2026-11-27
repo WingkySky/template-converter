@@ -12,7 +12,7 @@ function loadFixture(): ArrayBuffer {
 }
 
 describe('parseTemplateFile', () => {
-  it('奥赛斯模板：解析出 4 列，B 列拆为 idCard 主 + phone fallback 并给告警', async () => {
+  it('奥塞斯模板：解析出 4 列，B 列拆为 idCard 主 + phone fallback 并给告警', async () => {
     const draft = await parseTemplateFile(loadFixture());
     expect(draft.columns.map(c => c.header)).toEqual(['姓名', '手机号/身份证号', '佣金', '佣金摘要']);
     expect(draft.columns[1].source).toBe('idCard');

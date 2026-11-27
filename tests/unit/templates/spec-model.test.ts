@@ -7,7 +7,7 @@ import {
 function makeAosaixSpec(overrides: Partial<TemplateSpec> = {}): TemplateSpec {
   return {
     key: 'aosaix',
-    name: '奥赛斯',
+    name: '奥塞斯',
     icon: 'table',
     desc: '佣金发放模板',
     origin: 'builtin',
@@ -21,13 +21,13 @@ function makeAosaixSpec(overrides: Partial<TemplateSpec> = {}): TemplateSpec {
       { header: '佣金摘要', colIndex: 3, source: 'note', format: 'raw' },
     ],
     extras: { keepSideNotes: true, noteAnchor: '填表说明：' },
-    naming: { pattern: '{batchNo}_奥赛斯', fallbackPattern: '奥赛斯_转换结果_{date}' },
+    naming: { pattern: '{batchNo}_奥塞斯', fallbackPattern: '奥塞斯_转换结果_{date}' },
     ...overrides,
   };
 }
 
 describe('specToFields', () => {
-  it('奥赛斯 spec 派生 4 列 headers，fieldMap 只登记主源不含 fallback', () => {
+  it('奥塞斯 spec 派生 4 列 headers，fieldMap 只登记主源不含 fallback', () => {
     const f = specToFields(makeAosaixSpec());
     expect(f.headers).toEqual(['姓名', '手机号/身份证号', '佣金', '佣金摘要']);
     expect(f.fieldMap).toEqual({
@@ -67,9 +67,9 @@ describe('mergeSpecs / enabledSpecs', () => {
 
   it('用户同 key 覆盖内置；停用的 spec 不出现在启用列表', () => {
     const builtin = [makeAosaixSpec()];
-    const user = [{ ...makeAosaixSpec(), enabled: false, name: '奥赛斯-改' }];
+    const user = [{ ...makeAosaixSpec(), enabled: false, name: '奥塞斯-改' }];
     const merged = mergeSpecs(builtin, user);
-    expect(merged.find(s => s.key === 'aosaix')?.name).toBe('奥赛斯-改');
+    expect(merged.find(s => s.key === 'aosaix')?.name).toBe('奥塞斯-改');
     expect(merged).toHaveLength(1);
     expect(enabledSpecs(merged).some(s => s.key === 'aosaix')).toBe(false);
   });

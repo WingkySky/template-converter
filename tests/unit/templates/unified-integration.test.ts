@@ -17,7 +17,7 @@ function makeCtx(): TemplateContext {
 beforeAll(() => { setupSpecTemplates([]); });
 
 describe('5 个内置 spec 统一注册', () => {
-  it('BUILTIN_SPECS 含 4 旧 + 奥赛斯，顺序与旧 TEMPLATES 一致', () => {
+  it('BUILTIN_SPECS 含 4 旧 + 奥塞斯，顺序与旧 TEMPLATES 一致', () => {
     expect(BUILTIN_SPECS.map(s => s.key)).toEqual(['yidao', 'shenbianyun', 'youyi', 'custom', 'aosaix']);
     expect(Object.keys(TEMPLATES)).toEqual(['yidao', 'shenbianyun', 'youyi', 'custom', 'aosaix']);
   });

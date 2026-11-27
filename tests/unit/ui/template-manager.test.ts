@@ -111,13 +111,13 @@ describe('管理器列表视图', () => {
     await openManager();
     clickAction('tmEdit', 'aosaix');
     // stub 的 tm-name/tm-desc/tm-icon 在 getElementById 时才建桩
-    (document.getElementById('tm-name') as unknown as { value: string }).value = '奥赛斯-改名';
+    (document.getElementById('tm-name') as unknown as { value: string }).value = '奥塞斯-改名';
     (document.getElementById('tm-desc') as unknown as { value: string }).value = '新描述';
     (document.getElementById('tm-icon') as unknown as { value: string }).value = 'rocket';
     clickAction('tmSaveEdit');
 
     const saved = savedSpecs().find(s => s.key === 'aosaix')!;
-    expect(saved.name).toBe('奥赛斯-改名');
+    expect(saved.name).toBe('奥塞斯-改名');
     expect(saved.desc).toBe('新描述');
     expect(saved.icon).toBe('rocket');
     expect(saved.origin).toBe('builtin');

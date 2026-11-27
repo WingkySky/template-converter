@@ -118,7 +118,7 @@ function render(): void {
         <div>系统已预填映射，请逐列确认「对应字段」；标「待确认」的列识别把握较低。不需要导出的列选「— 不识别 —」。</div>
       </div><div class="tm-fields">
         <label>平台标识 <input id="tm-key" class="tm-input" placeholder="如 aosaix" value="${escapeHTML(currentDraft.key)}"></label>
-        <label>显示名称 <input id="tm-name" class="tm-input" placeholder="如 奥赛斯" value="${escapeHTML(currentDraft.name)}"></label>
+        <label>显示名称 <input id="tm-name" class="tm-input" placeholder="如 奥塞斯" value="${escapeHTML(currentDraft.name)}"></label>
       </div>${draftFormHTML(currentDraft)}`;
     foot.innerHTML = `<button class="btn btn-primary" data-action="tmSave">${icon('check', 14)} 保存模板</button>
       <button class="btn btn-secondary" data-action="tmBack">返回列表</button>`;

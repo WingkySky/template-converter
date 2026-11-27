@@ -8,7 +8,7 @@
 每个平台一个 `.ts` 文件实现 `TemplateDefinition`，在 `src/core/templates/registry.ts` 注册一行，
 UI 层 `src/ui/steps/template.ts` 的 `CARD_ICONS` 还要加图标映射。加一个平台 = 改 3 处代码 + 重新打包。
 
-2026-11-26 用户接入新平台「奥赛斯」（`佣金发放-佣金账户模板.xls`），并提出演进诉求：
+2026-11-26 用户接入新平台「奥塞斯」（`佣金发放-佣金账户模板.xls`），并提出演进诉求：
 「随着合作平台不断增多，把通用的东西抽象出来，往后直接给到 Excel 表格就能自动适应格式添加进软件，
 并且不同平台的模版是可控制的。」
 
@@ -22,10 +22,10 @@ UI 层 `src/ui/steps/template.ts` 的 `CARD_ICONS` 还要加图标映射。加�
 | 模板接入方式 | **解析 + 人工确认** | 上传平台空白模板 → 系统解析表头并智能预填字段映射 → 用户确认/微调后保存。不追求全自动。 |
 | 配置存储 | **内置 + 本地覆盖** | 官方模板随软件发布，用户新增/修改的存 localStorage，可导出备份给同事（复用知识库备份模式）。 |
 | 解析深度 | **完全克隆原表** | 以上传的模板 Excel 为底版，只往数据区填值，最大程度保真样式/说明行/合并单元格。 |
-| 奥赛斯 B 列「手机号/身份证号」 | **优先身份证号** | 有身份证填身份证，没有才用手机号。 |
-| 奥赛斯 D 列「佣金摘要」 | **映射备注字段** | 取源数据的 note 列填入。 |
+| 奥塞斯 B 列「手机号/身份证号」 | **优先身份证号** | 有身份证填身份证，没有才用手机号。 |
+| 奥塞斯 D 列「佣金摘要」 | **映射备注字段** | 取源数据的 note 列填入。 |
 
-### 奥赛斯模板实测结构
+### 奥塞斯模板实测结构
 
 `佣金发放-佣金账户模板.xls`（文件头 `PK`，实为 xlsx；openpyxl 需复制为 .xlsx 后读取）。
 单 sheet `Sheet1`，4 行 × 6 列：
@@ -45,7 +45,7 @@ UI 层 `src/ui/steps/template.ts` 的 `CARD_ICONS` 还要加图标映射。加�
 
 | 方案 | 做法 | 加新平台 | 结论 |
 |---|---|---|---|
-| **A 配置驱动（采纳）** | 模板定义抽成 JSON `TemplateSpec`，代码只留一个通用引擎；奥赛斯做第一份外部 spec | 丢 Excel + 界面确认 → 生成 spec，零代码 | ✅ 真正实现"给 Excel 自动接入" |
+| **A 配置驱动（采纳）** | 模板定义抽成 JSON `TemplateSpec`，代码只留一个通用引擎；奥塞斯做第一份外部 spec | 丢 Excel + 界面确认 → 生成 spec，零代码 | ✅ 真正实现"给 Excel 自动接入" |
 | B 注册表增强 | 保留 `TemplateDefinition`，给每项加 `templateFile`/`layout` 字段，buildWorkbook 通用化 | 写 `.ts` + 注册（现状） | ❌ 只是把硬编码挪位置 |
 | C DSL/引擎 | 定义模板描述语言，支持条件列/派生字段/校验规则 | 写 DSL 配置 | ❌ 当前平台量级过度设计 |
 
@@ -81,7 +81,7 @@ builders / export 管线（现有，基本不动）
 /** 目标平台模板的完整配置——纯数据，无函数、无 DOM 依赖 */
 interface TemplateSpec {
   key: string;            // 唯一标识，如 'aosaix'
-  name: string;           // 显示名，如 '奥赛斯'
+  name: string;           // 显示名，如 '奥塞斯'
   icon: string;           // 图标 key（沿用现有 icons 集合）
   desc: string;           // 卡片描述
   origin: 'builtin' | 'user';   // 内置 or 用户自建（内置不可删除，可被本地同 key 覆盖）
@@ -91,8 +91,8 @@ interface TemplateSpec {
   source: {
     templateFile: string; // base64 编码的 xlsx 模板（内置模板随包，用户模板存本地）
     sheetName?: string;   // 目标 sheet，缺省取第一个
-    headerRow: number;    // 表头所在行（0-based），奥赛斯 = 0
-    dataStartRow: number; // 数据起始行（0-based），奥赛斯 = 1
+    headerRow: number;    // 表头所在行（0-based），奥塞斯 = 0
+    dataStartRow: number; // 数据起始行（0-based），奥塞斯 = 1
   };
 
   // —— 列映射 ——
@@ -100,13 +100,13 @@ interface TemplateSpec {
 
   // —— 保留区 ——
   extras: {
-    keepSideNotes: boolean;   // 是否保留表头右侧/下方的说明区（奥赛斯 F 列 = true）
+    keepSideNotes: boolean;   // 是否保留表头右侧/下方的说明区（奥塞斯 F 列 = true）
     noteAnchor?: string;      // 说明区定位锚点表头文本，如 '填表说明：'（缺省自动探测）
   };
 
   // —— 命名 ——
   naming: {
-    pattern: string;      // 形如 '{batchNo}_奥赛斯' / '{name}_转换结果_{date}'
+    pattern: string;      // 形如 '{batchNo}_奥塞斯' / '{name}_转换结果_{date}'
     fallbackPattern: string; // 无批次号时的模式
   };
 }
@@ -116,7 +116,7 @@ interface ColumnSpec {
   header: string;          // 目标表头文本（解析得到，用于展示与列定位）
   colIndex: number;        // 目标列索引（0-based，克隆模式下直接写入该列）
   source: string;          // 主源字段类型（name/idCard/phone/amount/note/...）
-  fallback?: string;       // 备源字段：主源为空时取此字段（奥赛斯 B 列 = phone）
+  fallback?: string;       // 备源字段：主源为空时取此字段（奥塞斯 B 列 = phone）
   format?: 'raw' | 'plain2' | 'amount' | 'identity';  // 值格式化策略
   staticValue?: string;    // 固定值列（如某些平台的批次标识）
 }
@@ -172,9 +172,9 @@ interface SpecDraft extends TemplateSpec {
   - 用户可**停用**任一 spec（内置除外）：`enabled: false` 时卡片不展示、不导出。
 - `template-transfer.ts`：导出/导入全部用户 spec（JSON），复用 `io/kb-transfer.ts` 的文件保存/读取模式。
 - 内置 spec 随软件发布：`src/core/templates/builtin-specs/` 下放 JSON（或 ts 常量），
-  奥赛斯模板文件 base64 一并内置。
+  奥塞斯模板文件 base64 一并内置。
 - **单文件构建影响**：`build:single` 会把内联的 `dist-single/index.html` 重新打包，
-  内置 spec 的 base64 模板文件会增大体积（奥赛斯模板约 9 KB → base64 约 12 KB，可忽略）。
+  内置 spec 的 base64 模板文件会增大体积（奥塞斯模板约 9 KB → base64 约 12 KB，可忽略）。
   单文件模式下 localStorage 按文件来源隔离，与挂网版本的用户 spec 互不相通——
   这与现有知识库行为一致，不做特殊处理。
 
@@ -210,12 +210,12 @@ interface SpecDraft extends TemplateSpec {
 
 这样现有 4 个模板零改动、compare 基线零变化；新平台全走 spec 通道。
 
-## 5. 奥赛斯 spec（第一份外部 spec）
+## 5. 奥塞斯 spec（第一份外部 spec）
 
 ```json
 {
   "key": "aosaix",
-  "name": "奥赛斯",
+  "name": "奥塞斯",
   "icon": "table",
   "desc": "佣金发放模板（保留填表说明）",
   "origin": "builtin",
@@ -232,7 +232,7 @@ interface SpecDraft extends TemplateSpec {
     { "header": "佣金摘要", "colIndex": 3, "source": "note", "format": "raw" }
   ],
   "extras": { "keepSideNotes": true, "noteAnchor": "填表说明：" },
-  "naming": { "pattern": "{batchNo}_奥赛斯", "fallbackPattern": "奥赛斯_转换结果_{date}" }
+  "naming": { "pattern": "{batchNo}_奥塞斯", "fallbackPattern": "奥塞斯_转换结果_{date}" }
 }
 ```
 
@@ -249,10 +249,10 @@ interface SpecDraft extends TemplateSpec {
 ## 7. 测试策略
 
 - `spec-engine` 单测：克隆保真（说明区/样式不被覆盖）、fallback 列主备切换、plain2 精度；
-- `spec-parser` 单测：奥赛斯模板解析出正确 4 列 + keepSideNotes + idCard/phone 合并列告警；
+- `spec-parser` 单测：奥塞斯模板解析出正确 4 列 + keepSideNotes + idCard/phone 合并列告警；
 - `registry` 单测：spec 派生 headers/fieldMap 正确，无 spec 模板走原分支；
 - 回归：`npm run test`（现有 475+ 全绿）、`npm run compare`（基线零变化）、
-  `npm run build` + 奥赛斯端到端冒烟（上传模板→确认→导出→核对说明区保留）。
+  `npm run build` + 奥塞斯端到端冒烟（上传模板→确认→导出→核对说明区保留）。
 
 ## 8. 非目标（YAGNI）
 

@@ -26,7 +26,7 @@ export interface ColumnSpec {
   colIndex: number;
   /** 主源字段类型（name/idCard/phone/amount/note/...），空串表示未识别 */
   source: string;
-  /** 备源字段：主源为空时取此字段（奥赛斯 B 列 = phone） */
+  /** 备源字段：主源为空时取此字段（奥塞斯 B 列 = phone） */
   fallback?: string;
   /** 值格式化策略 */
   format?: FormatKind;
@@ -38,7 +38,7 @@ export interface ColumnSpec {
 export interface TemplateSpec {
   /** 唯一标识，如 'aosaix' */
   key: string;
-  /** 显示名，如 '奥赛斯' */
+  /** 显示名，如 '奥塞斯' */
   name: string;
   /** 卡片展示顺序（升序）；缺省按注册顺序 */
   order?: number;
@@ -76,7 +76,7 @@ export interface TemplateSpec {
   };
   /** 命名 */
   naming: {
-    /** 形如 '{batchNo}_奥赛斯' */
+    /** 形如 '{batchNo}_奥塞斯' */
     pattern: string;
     /** 无批次号时的模式 */
     fallbackPattern: string;

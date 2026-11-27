@@ -1,6 +1,7 @@
 // builder 模式 spec 测试（2026-11-26 统一 spec）：旧 4 模板的 spec 必须走原 builders，
 // 输出逐字节不变——此处断言 buildWorkbookFromSpec 与原 builder 返回同一对象（纯转发）。
 import { describe, it, expect } from 'vitest';
+import ExcelJS from 'exceljs';
 import type { TemplateContext } from '../../../src/core/templates/registry';
 import type { TemplateSpec } from '../../../src/core/templates/spec-model';
 import { buildWorkbookFromSpec } from '../../../src/core/templates/spec-engine';
@@ -22,6 +23,17 @@ function makeCtx(): TemplateContext {
   };
 }
 
+// ExcelJS 每次 new Workbook() 会写入当前时间到 created/modified，导致两次生成的 xlsx 二进制不同。
+// 比较前 reload 工作簿并剔除这两个元数据字段，只校验表格内容/样式真正一致。
+async function withoutTimestamps(buffer: ExcelJS.Buffer): Promise<unknown> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+  const model = wb.model as Record<string, unknown>;
+  delete model.created;
+  delete model.modified;
+  return model;
+}
+
 const builderCalls: Array<[string, TemplateSpec, (ctx: TemplateContext) => unknown | Promise<unknown>]> = [
   ['yidao', yidaoSpec, ctx => buildYidaoWorkbook(ctx.headers, ctx.rows)],
   ['shenbianyun', shenbianyunSpec, ctx => buildShenbianyunWorkbookCore(ctx.headers, ctx.rows, ctx.batchNo, { plainAmount: ctx.options.plainAmount })],
@@ -37,8 +49,14 @@ describe('builder 模式 spec（旧 4 模板）', () => {
       const ctx = makeCtx();
       const viaSpec = await buildWorkbookFromSpec(spec, ctx);
       const direct = await callOriginal(ctx);
-      // builder 每次新建 workbook，断言深度相等（内容逐字段一致）
-      expect(viaSpec).toStrictEqual(direct);
+      // builder 每次新建 workbook，断言内容深度相等（忽略 ExcelJS 写入的当前时间戳）
+      if (viaSpec && typeof viaSpec === 'object' && '__exceljsBuffer' in viaSpec) {
+        const a = await withoutTimestamps((viaSpec as { __exceljsBuffer: ExcelJS.Buffer }).__exceljsBuffer);
+        const b = await withoutTimestamps((direct as { __exceljsBuffer: ExcelJS.Buffer }).__exceljsBuffer);
+        expect(a).toStrictEqual(b);
+      } else {
+        expect(viaSpec).toStrictEqual(direct);
+      }
     });
   }
 

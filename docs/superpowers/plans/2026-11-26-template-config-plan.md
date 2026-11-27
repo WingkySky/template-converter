@@ -2,14 +2,14 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 把模板从代码驱动改为配置驱动——定义纯数据 `TemplateSpec`，加一个通用引擎读 spec 克隆原表填数据；新平台接入 = 上传模板 Excel + 界面确认映射，零代码；奥赛斯做第一份 spec。
+**Goal:** 把模板从代码驱动改为配置驱动——定义纯数据 `TemplateSpec`，加一个通用引擎读 spec 克隆原表填数据；新平台接入 = 上传模板 Excel + 界面确认映射，零代码；奥塞斯做第一份 spec。
 
 **Architecture:** 5 个 Task，按依赖排序：
 - Task 1 定义 `TemplateSpec`/`ColumnSpec`/`SpecDraft` 类型（纯类型，零行为）；
 - Task 2 实现 spec-engine（读 spec + 模板文件 → WorkbookLike，含 fallback/format/保真）；
 - Task 3 实现 spec-parser（上传 Excel → 预填字段映射草稿 + 告警）；
 - Task 4 实现 io 层（内置+本地覆盖存储、导出导入备份）与 registry 衔接（spec 派生 headers/fieldMap，无 spec 走原分支）；
-- Task 5 UI 接线（模板卡片读 spec 列表、模板管理器上传/确认/编辑/停用/备份）+ 奥赛斯内置 spec + 端到端冒烟。
+- Task 5 UI 接线（模板卡片读 spec 列表、模板管理器上传/确认/编辑/停用/备份）+ 奥塞斯内置 spec + 端到端冒烟。
 
 **Tech Stack:** TypeScript / Vitest / ExcelJS 4.4.0 / xlsx(SheetJS) / tsx（compare 基线工具）。设计依据：`docs/superpowers/specs/2026-11-26-template-config-design.md`。
 
@@ -51,7 +51,7 @@ export function specToFields(spec: TemplateSpec): {
 
 ```ts
 describe('specToFields', () => {
-  it('奥赛斯 spec 派生 4 列 headers，fieldMap 只登记主源不含 fallback', () => {
+  it('奥塞斯 spec 派生 4 列 headers，fieldMap 只登记主源不含 fallback', () => {
     const spec = makeAosaixSpec();
     const f = specToFields(spec);
     expect(f.headers).toEqual(['姓名', '手机号/身份证号', '佣金', '佣金摘要']);
@@ -129,11 +129,11 @@ export async function buildWorkbookFromSpec(
 - Create: `src/core/templates/spec-parser.ts`
 - Test: `tests/unit/templates/spec-parser.test.ts`
 
-- [ ] **Step 3.1: 写失败测试（奥赛斯模板实测）**
+- [ ] **Step 3.1: 写失败测试（奥塞斯模板实测）**
 
 ```ts
 describe('parseTemplateFile', () => {
-  it('奥赛斯模板：解析出 4 列，B 列拆为 idCard 主 + phone fallback 并给告警', async () => {
+  it('奥塞斯模板：解析出 4 列，B 列拆为 idCard 主 + phone fallback 并给告警', async () => {
     const buf = fs.readFileSync('tests/fixtures/templates/aosaix.xls');
     const draft = await parseTemplateFile(buf);
     expect(draft.columns.map(c => c.header)).toEqual(['姓名', '手机号/身份证号', '佣金', '佣金摘要']);
@@ -180,9 +180,9 @@ export async function parseTemplateFile(arrayBuffer: ArrayBuffer): Promise<SpecD
 describe('合并 spec', () => {
   it('用户同 key 覆盖内置；停用的 spec 不出现在启用列表', () => {
     const builtin = [makeAosaixSpec()];
-    const user = [{ ...makeAosaixSpec(), enabled: false, name: '奥赛斯-改' }];
+    const user = [{ ...makeAosaixSpec(), enabled: false, name: '奥塞斯-改' }];
     const merged = mergeSpecs(builtin, user);
-    expect(merged.find(s => s.key === 'aosaix').name).toBe('奥赛斯-改');
+    expect(merged.find(s => s.key === 'aosaix').name).toBe('奥塞斯-改');
     expect(enabledSpecs(merged).some(s => s.key === 'aosaix')).toBe(false);
   });
   it('无 spec 的 TemplateDefinition headers/fieldMap 与现状逐字节一致', () => { /* ... */ });
@@ -237,17 +237,17 @@ export function registerSpecTemplate(spec: TemplateSpec): void {
 
 ---
 
-### Task 5: UI 接线 + 奥赛斯 spec + 端到端
+### Task 5: UI 接线 + 奥塞斯 spec + 端到端
 
 **Files:**
 - Modify: `src/ui/steps/template.ts`（卡片读合并 spec 列表；新增「+ 添加平台模板」入口）
 - Create: `src/ui/template-manager.ts`（上传/确认/编辑/停用/删除/备份）
-- Create: `src/core/templates/builtin-specs/aosaix.json`（奥赛斯 spec + 模板 base64）
+- Create: `src/core/templates/builtin-specs/aosaix.json`（奥塞斯 spec + 模板 base64）
 - Modify: `src/main.ts`（装配模板管理器 init 与事件委托）
 - Modify: `src/style.css`（模板管理器样式）
 - Test: `tests/e2e/aosaix-smoke.test.ts`（可选，或用 IAB 手动冒烟）
 
-- [ ] **Step 5.1: 生成奥赛斯内置 spec 数据**
+- [ ] **Step 5.1: 生成奥塞斯内置 spec 数据**
 
 从 `C:/Users/Ifesco/Desktop/佣金发放-佣金账户模板.xls` 读 base64，按 spec §5 的 JSON 结构写入
 `src/core/templates/builtin-specs/aosaix.json`。测试样例复制到 `tests/fixtures/templates/aosaix.xls`。
@@ -280,7 +280,7 @@ npm test               # 全部单测全绿（原 475+ 新增）
 npm run compare        # 32 用例基线零变化
 npm run build          # 构建成功
 ```
-IAB 冒烟：打开 dev server → 上传奥赛斯模板 → 确认映射 → 导入一份样例数据 → 导出 →
+IAB 冒烟：打开 dev server → 上传奥塞斯模板 → 确认映射 → 导入一份样例数据 → 导出 →
 核对 F 列填表说明保留、B 列身份证优先/手机号兜底、C 列金额 2 位小数、文件名含批次号。
 
 - [ ] **Step 5.6: 提交**
@@ -295,6 +295,6 @@ IAB 冒烟：打开 dev server → 上传奥赛斯模板 → 确认映射 → �
 - [ ] `npm test` 全绿
 - [ ] `npm run compare` 基线零变化
 - [ ] `npm run build` + `npm run build:single` 成功
-- [ ] 奥赛斯端到端冒烟通过（说明区保真、fallback 生效、金额精度、命名）
+- [ ] 奥塞斯端到端冒烟通过（说明区保真、fallback 生效、金额精度、命名）
 - [ ] 现有 4 模板行为零变化
 - [ ] 设计文档与实施计划均入库

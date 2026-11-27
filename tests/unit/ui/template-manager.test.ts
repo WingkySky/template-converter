@@ -23,11 +23,12 @@ describe('parseErrorText', () => {
 describe('管理器列表视图', () => {
   let els: Map<string, Record<string, unknown>>;
   let docClickHandlers: Array<(e?: unknown) => void>;
+  let store: Map<string, string>;
 
   beforeEach(() => {
     els = new Map();
     docClickHandlers = [];
-    const store = new Map<string, string>();
+    store = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => { store.set(k, v); },
@@ -57,7 +58,7 @@ describe('管理器列表视图', () => {
     vi.stubGlobal('document', {
       // stub 不解析 innerHTML 字符串，需为管理器动态节点自动建桩
       getElementById: (id: string) => {
-        if (!els.has(id) && (id === 'tm-body' || id === 'tm-foot')) els.set(id, makeEl(id));
+        if (!els.has(id) && ['tm-body', 'tm-foot', 'tm-name', 'tm-desc', 'tm-icon'].includes(id)) els.set(id, makeEl(id));
         return els.get(id) ?? null;
       },
       createElement: () => makeEl(),
@@ -70,6 +71,29 @@ describe('管理器列表视图', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  /** 触发管理器内某个 data-action 的点击委托 */
+  function clickAction(action: string, key = ''): void {
+    const overlay = els.get('tm-overlay');
+    const listeners = overlay?.listeners as Map<string, Array<(e?: unknown) => void>> | undefined;
+    const actionEl = { dataset: { action, key } };
+    for (const handler of listeners?.get('click') || []) {
+      handler({ target: { closest: () => actionEl } });
+    }
+  }
+
+  async function openManager(): Promise<void> {
+    const { initTemplateManager } = await import('../../../src/ui/template-manager');
+    initTemplateManager();
+    clickAction('tmClose'); // 复位模块内的编辑态
+    expect(docClickHandlers).toHaveLength(1);
+    docClickHandlers[0]({ target: { closest: (sel: string) => sel === '[data-action="openTemplateManager"]' ? {} : null } });
+  }
+
+  function savedSpecs(): Array<Record<string, unknown>> {
+    const raw = store.get('template-specs-v1');
+    return raw ? (JSON.parse(raw).specs as Array<Record<string, unknown>>) : [];
+  }
+
   it('上传区展示格式与表头要求引导', async () => {
     // 动态 import 确保拿到 stub 后的 document
     const { initTemplateManager } = await import('../../../src/ui/template-manager');
@@ -81,5 +105,44 @@ describe('管理器列表视图', () => {
     expect(bodyHTML).toContain('接入新平台模板');
     expect(bodyHTML).toContain('第一行是表头');
     expect(bodyHTML).toContain('另存为 .xlsx');
+  });
+
+  it('可改内置模板的显示名/描述/图标，且仍为内置覆盖（可恢复）', async () => {
+    await openManager();
+    clickAction('tmEdit', 'aosaix');
+    // stub 的 tm-name/tm-desc/tm-icon 在 getElementById 时才建桩
+    (document.getElementById('tm-name') as unknown as { value: string }).value = '奥赛斯-改名';
+    (document.getElementById('tm-desc') as unknown as { value: string }).value = '新描述';
+    (document.getElementById('tm-icon') as unknown as { value: string }).value = 'rocket';
+    clickAction('tmSaveEdit');
+
+    const saved = savedSpecs().find(s => s.key === 'aosaix')!;
+    expect(saved.name).toBe('奥赛斯-改名');
+    expect(saved.desc).toBe('新描述');
+    expect(saved.icon).toBe('rocket');
+    expect(saved.origin).toBe('builtin');
+    expect(String(els.get('tm-body')?.innerHTML)).toContain('恢复默认');
+  });
+
+  it('上移交换相邻模板的 order，恢复默认后内置版本回退', async () => {
+    await openManager();
+    clickAction('tmMoveUp', 'aosaix');
+    let specs = savedSpecs();
+    expect(specs.find(s => s.key === 'aosaix')?.order).toBe(3);
+    expect(specs.find(s => s.key === 'custom')?.order).toBe(4);
+
+    clickAction('tmReset', 'aosaix');
+    specs = savedSpecs();
+    expect(specs.find(s => s.key === 'aosaix')).toBeUndefined();
+    expect(specs.find(s => s.key === 'custom')?.order).toBe(4);
+  });
+
+  it('列表提供编辑与上下移入口，末位下移按钮禁用', async () => {
+    await openManager();
+    const html = String(els.get('tm-body')?.innerHTML ?? '');
+    expect(html).toContain('data-action="tmEdit"');
+    expect(html).toContain('data-action="tmMoveUp"');
+    expect(html).toContain('data-action="tmMoveDown"');
+    expect(html).toContain('disabled');
   });
 });

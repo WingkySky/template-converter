@@ -50,6 +50,21 @@ describe('specToFields', () => {
 });
 
 describe('mergeSpecs / enabledSpecs', () => {
+  it('按 order 升序排列，无 order 者保持原相对顺序', () => {
+    const a = { ...makeAosaixSpec(), key: 'a', order: 2 };
+    const b = { ...makeAosaixSpec(), key: 'b', order: 0 };
+    const c = { ...makeAosaixSpec(), key: 'c' };
+    const d = { ...makeAosaixSpec(), key: 'd', order: 1 };
+    expect(mergeSpecs([a, b, c, d], []).map(s => s.key)).toEqual(['b', 'd', 'a', 'c']);
+  });
+
+  it('用户覆盖记录带 order 时按新顺序展示', () => {
+    const builtin = [{ ...makeAosaixSpec(), key: 'a', order: 1 }];
+    const user = [{ ...makeAosaixSpec(), key: 'a', order: 0, name: '改名' }];
+    expect(mergeSpecs(builtin, user)[0].name).toBe('改名');
+    expect(mergeSpecs(builtin, user)[0].order).toBe(0);
+  });
+
   it('用户同 key 覆盖内置；停用的 spec 不出现在启用列表', () => {
     const builtin = [makeAosaixSpec()];
     const user = [{ ...makeAosaixSpec(), enabled: false, name: '奥赛斯-改' }];

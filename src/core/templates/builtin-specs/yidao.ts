@@ -4,6 +4,7 @@ import type { TemplateSpec } from '../spec-model';
 
 export const yidaoSpec: TemplateSpec = {
   key: 'yidao',
+  order: 0,
   name: '移步到岗',
   icon: 'rocket',
   desc: '简洁模版，6列核心信息（保留模版结构）',

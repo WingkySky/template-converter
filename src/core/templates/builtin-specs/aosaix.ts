@@ -3,6 +3,7 @@ import type { TemplateSpec } from '../spec-model';
 
 export const aosaixSpec: TemplateSpec = {
   "key": "aosaix",
+  order: 4,
   "name": "奥赛斯",
   "icon": "table",
   "desc": "佣金发放模板（保留填表说明）",

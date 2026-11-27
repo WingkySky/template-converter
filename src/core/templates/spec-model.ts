@@ -40,6 +40,8 @@ export interface TemplateSpec {
   key: string;
   /** 显示名，如 '奥赛斯' */
   name: string;
+  /** 卡片展示顺序（升序）；缺省按注册顺序 */
+  order?: number;
   /** 图标 key（沿用现有 icons 集合） */
   icon: string;
   /** 卡片描述 */
@@ -102,20 +104,23 @@ export function specToFields(spec: TemplateSpec): {
   return { headers, fieldMap };
 }
 
-/** 合并内置与用户 spec：用户同 key 覆盖内置，用户 spec 排在后面 */
+/** 合并内置与用户 spec：用户同 key 覆盖内置，再按 order 升序稳定排序 */
 export function mergeSpecs(builtin: TemplateSpec[], user: TemplateSpec[]): TemplateSpec[] {
   const merged: TemplateSpec[] = [];
   const userByKey = new Map(user.map(s => [s.key, s]));
   const seen = new Set<string>();
   for (const spec of builtin) {
-    const override = userByKey.get(spec.key);
-    merged.push(override ?? spec);
+    merged.push(userByKey.get(spec.key) ?? spec);
     seen.add(spec.key);
   }
   for (const spec of user) {
     if (!seen.has(spec.key)) merged.push(spec);
   }
-  return merged;
+  // 无 order 者用合并后的原索引作为隐式顺序，保证同值时稳定
+  return merged
+    .map((spec, idx) => ({ spec, idx, sortKey: spec.order ?? idx }))
+    .sort((a, b) => a.sortKey - b.sortKey || a.idx - b.idx)
+    .map(x => x.spec);
 }
 
 /** 过滤出启用的 spec */

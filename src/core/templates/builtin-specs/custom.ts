@@ -6,6 +6,7 @@ import type { TemplateSpec } from '../spec-model';
 
 export const customSpec: TemplateSpec = {
   key: 'custom',
+  order: 3,
   name: '自定义模版',
   icon: 'edit',
   desc: '自由定义列名和顺序',

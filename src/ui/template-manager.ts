@@ -11,7 +11,11 @@ import { exportBackupBundle, importSpecs } from '../io/template-transfer';
 import type { SpecDraft, TemplateSpec } from '../core/templates/spec-model';
 
 let currentDraft: SpecDraft | null = null;
+let editingKey: string | null = null;
 let onSaved: (() => void) | null = null;
+
+/** 可自选的模板卡片图标（均为 icons.ts 已有条目） */
+const ICON_CHOICES = ['table', 'rocket', 'cloud', 'users', 'edit', 'folder', 'package', 'target', 'file', 'book'];
 
 /** 把解析异常转成可操作的提示，而不是抛一堆英文技术细节 */
 export function parseErrorText(err: unknown): string {
@@ -43,11 +47,41 @@ function draftFormHTML(draft: SpecDraft): string {
     ${draft.warnings.length ? `<div class="tm-warnings">${draft.warnings.map(w => `<div>· ${escapeHTML(w)}</div>`).join('')}</div>` : ''}`;
 }
 
+/** 渲染编辑视图：只改展示元数据，不动列映射/生成逻辑（保 compare 基线） */
+function editFormHTML(spec: TemplateSpec): string {
+  const iconOpts = ICON_CHOICES.map(k =>
+    `<option value="${escapeHTML(k)}" ${k === spec.icon ? 'selected' : ''}>${escapeHTML(k)}</option>`).join('');
+  return `<div class="tm-guide tm-guide-draft">
+      <div class="tm-guide-title">编辑展示信息</div>
+      <div>名称和图标只影响卡片显示；导出文件名仍按模板原有命名规则生成。列映射与生成逻辑不可在此修改。</div>
+    </div><div class="tm-fields">
+      <label>显示名称 <input id="tm-name" class="tm-input" value="${escapeHTML(spec.name)}"></label>
+      <label>卡片描述 <input id="tm-desc" class="tm-input" value="${escapeHTML(spec.desc)}"></label>
+      <label>图标 <select id="tm-icon" class="tm-input">${iconOpts}</select></label>
+    </div>`;
+}
+
+/** 上移/下移：交换相邻两项的 order，两份都作为本地覆盖写回 */
+function moveSpec(key: string, delta: -1 | 1): void {
+  const specs = allSpecs(loadUserSpecs());
+  const idx = specs.findIndex(s => s.key === key);
+  const other = specs[idx + delta];
+  if (idx < 0 || !other) return;
+  const currentOrder = specs[idx].order ?? idx;
+  const otherOrder = other.order ?? idx + delta;
+  saveUserSpec({ ...specs[idx], order: otherOrder });
+  saveUserSpec({ ...other, order: currentOrder });
+  render();
+  onSaved?.();
+}
+
 /** 渲染列表视图（内置 + 用户，统一 allSpecs 合并：用户同 key 覆盖内置） */
 function listHTML(): string {
   const user = loadUserSpecs();
-  const rows = allSpecs(user).map(spec => {
+  const specs = allSpecs(user);
+  const rows = specs.map((spec, idx) => {
     const isUser = spec.origin === 'user';
+    const isOverridden = !isUser && user.some(s => s.key === spec.key);
     return `<div class="tm-row">
       <div class="tm-row-main">
         <strong>${escapeHTML(spec.name)}</strong>
@@ -56,7 +90,11 @@ function listHTML(): string {
         <span class="tm-tag">${isUser ? '本地' : '内置'}</span>
       </div>
       <div class="tm-row-actions">
+        <button class="btn btn-secondary btn-sm tm-icon-btn" title="上移" ${idx === 0 ? 'disabled' : ''} data-action="tmMoveUp" data-key="${escapeHTML(spec.key)}">↑</button>
+        <button class="btn btn-secondary btn-sm tm-icon-btn" title="下移" ${idx === specs.length - 1 ? 'disabled' : ''} data-action="tmMoveDown" data-key="${escapeHTML(spec.key)}">↓</button>
+        <button class="btn btn-secondary btn-sm" data-action="tmEdit" data-key="${escapeHTML(spec.key)}">编辑</button>
         <button class="btn btn-secondary btn-sm" data-action="tmToggle" data-key="${escapeHTML(spec.key)}">${spec.enabled ? '停用' : '启用'}</button>
+        ${isOverridden ? `<button class="btn btn-secondary btn-sm" data-action="tmReset" data-key="${escapeHTML(spec.key)}">恢复默认</button>` : ''}
         ${isUser ? `<button class="btn btn-red btn-sm" data-action="tmDelete" data-key="${escapeHTML(spec.key)}">删除</button>` : ''}
       </div>
     </div>`;
@@ -84,7 +122,17 @@ function render(): void {
       </div>${draftFormHTML(currentDraft)}`;
     foot.innerHTML = `<button class="btn btn-primary" data-action="tmSave">${icon('check', 14)} 保存模板</button>
       <button class="btn btn-secondary" data-action="tmBack">返回列表</button>`;
-  } else {
+  } else if (editingKey) {
+    const spec = allSpecs(loadUserSpecs()).find(s => s.key === editingKey);
+    if (spec) {
+      body.innerHTML = editFormHTML(spec);
+      foot.innerHTML = `<button class="btn btn-primary" data-action="tmSaveEdit">${icon('check', 14)} 保存修改</button>
+        <button class="btn btn-secondary" data-action="tmCancelEdit">取消</button>`;
+      return;
+    }
+    editingKey = null;
+  }
+  if (!currentDraft) {
     body.innerHTML = `<div class="tm-guide">
         <div class="tm-guide-title">接入新平台模板</div>
         <div>上传平台提供的空白模板，系统自动识别表头并预填字段映射，确认后保存即可使用。</div>
@@ -99,6 +147,7 @@ function render(): void {
 
 function open(): void {
   currentDraft = null;
+  editingKey = null;
   const overlay = byId('tm-overlay');
   if (overlay) overlay.classList.remove('hidden');
   render();
@@ -108,6 +157,7 @@ function close(): void {
   const overlay = byId('tm-overlay');
   if (overlay) overlay.classList.add('hidden');
   currentDraft = null;
+  editingKey = null;
 }
 
 /** 从确认表读取用户对草稿的修改 */
@@ -143,7 +193,26 @@ export function initTemplateManager(onSavedCallback?: () => void): void {
 
   delegateAction(overlay, 'click', {
     tmClose: close,
-    tmBack: () => { currentDraft = null; render(); },
+    tmBack: () => { currentDraft = null; editingKey = null; render(); },
+    tmEdit: el => { editingKey = el.dataset.key || ''; render(); },
+    tmCancelEdit: () => { editingKey = null; render(); },
+    tmSaveEdit: () => {
+      const key = editingKey;
+      if (!key) return;
+      const spec = allSpecs(loadUserSpecs()).find(s => s.key === key);
+      if (!spec) return;
+      const name = (byId('tm-name') as HTMLInputElement | null)?.value.trim() || '';
+      const desc = (byId('tm-desc') as HTMLInputElement | null)?.value.trim() ?? spec.desc;
+      const iconKey = (byId('tm-icon') as HTMLSelectElement | null)?.value || spec.icon;
+      if (!name) { alert('显示名称不能为空'); return; }
+      saveUserSpec({ ...spec, name, desc, icon: iconKey }); // origin 保持 builtin，仍是内置覆盖
+      editingKey = null;
+      render();
+      onSaved?.();
+    },
+    tmMoveUp: el => moveSpec(el.dataset.key || '', -1),
+    tmMoveDown: el => moveSpec(el.dataset.key || '', 1),
+    tmReset: el => { deleteUserSpec(el.dataset.key || ''); render(); onSaved?.(); },
     tmSave: () => {
       collectDraft();
       if (!currentDraft) return;
@@ -152,8 +221,10 @@ export function initTemplateManager(onSavedCallback?: () => void): void {
       // 空字符串是合法的「不识别」，只有 undefined/null 才是未填
       if (currentDraft.columns.some(c => c.source == null)) { alert('请为所有列指定对应字段（不需要的列选「不识别」）'); return; }
       const { confidence: _c, warnings: _w, ...spec } = currentDraft;
-      saveUserSpec(spec as TemplateSpec);
-      registerSpecTemplate(spec as TemplateSpec);
+      const nextOrder = Math.max(-1, ...allSpecs(loadUserSpecs()).map(s => s.order ?? 0)) + 1;
+      const fullSpec = { ...spec, order: spec.order ?? nextOrder } as TemplateSpec;
+      saveUserSpec(fullSpec);
+      registerSpecTemplate(fullSpec);
       close();
       onSaved?.();
     },

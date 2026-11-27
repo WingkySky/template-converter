@@ -4,11 +4,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { state } from '../../../src/state';
 import {
   getSelectedTemplates, selectTemplate, addCF, rmCF, goBack, confirmTemplate,
-  setGenerateOutputHandler, initTemplateDelegates,
+  setGenerateOutputHandler, initTemplateDelegates, showTemplateStep,
 } from '../../../src/ui/steps/template';
 import { stubDom, resetState } from './test-support';
 import type { StubDom } from './test-support';
 import { setupSpecTemplates } from '../../../src/core/templates/setup';
+import { TEMPLATES } from '../../../src/core/templates/registry';
 
 // 统一 spec 后 TEMPLATES 由 setup 装配；卡片渲染测试需要内置模板存在
 setupSpecTemplates([]);
@@ -47,6 +48,20 @@ describe('selectTemplate', () => {
     selectTemplate('custom');
     expect(state.selectedTemplates).toEqual(['custom']);
     expect(state.targetTemplate).toBe('custom');
+  });
+
+  it('卡片顺序跟随 spec.order，用户覆盖可置顶', () => {
+    const aosaix = TEMPLATES['aosaix'].spec;
+    setupSpecTemplates([{ ...aosaix, order: -1 }]);
+    try {
+      showTemplateStep();
+      const html = dom.el('template-content').innerHTML;
+      const keys = [...html.matchAll(/data-action="selectTemplate" data-key="([^"]+)"/g)].map(m => m[1]);
+      expect(keys[0]).toBe('aosaix');
+      expect(keys).toHaveLength(5);
+    } finally {
+      setupSpecTemplates([]); // 复位，避免影响后续用例
+    }
   });
 
   it('渲染的卡片使用 data-action / data-key，无内联 onclick', () => {

@@ -582,3 +582,5 @@ body {
 .tm-guide-title { color: var(--text); font-weight: 600; font-size: 13px; margin-bottom: 2px; }
 .tm-guide-sub { color: var(--text3); margin-top: 4px; }
 .tm-guide-draft { border-left-color: var(--accent2); }
+.tm-icon-btn { min-width: 28px; padding-left: 6px !important; padding-right: 6px !important; text-align: center; }
+.tm-row-actions .btn-sm { padding-top: 4px; padding-bottom: 4px; }

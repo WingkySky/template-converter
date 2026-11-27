@@ -4,6 +4,7 @@ import type { TemplateSpec } from '../spec-model';
 
 export const youyiSpec: TemplateSpec = {
   key: 'youyi',
+  order: 2,
   name: '本公司',
   icon: 'users',
   desc: '详细模版（保留配置表和任务清单）',

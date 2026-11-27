@@ -4,6 +4,7 @@ import type { TemplateSpec } from '../spec-model';
 
 export const shenbianyunSpec: TemplateSpec = {
   key: 'shenbianyun',
+  order: 1,
   name: '身边云',
   icon: 'cloud',
   desc: '付款模版（保留说明行、批次号行和表头）',

@@ -5,9 +5,15 @@ import path from 'node:path';
 import { parseTemplateFile } from '../../../src/core/templates/spec-parser';
 
 const FIXTURE = path.resolve(__dirname, '../../fixtures/templates/aosaix.xls');
+const TRIAL = path.resolve(__dirname, '../../fixtures/templates/personal-payment-trial.xlsx');
 
 function loadFixture(): ArrayBuffer {
   const buf = fs.readFileSync(FIXTURE);
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+}
+
+function loadTrial(): ArrayBuffer {
+  const buf = fs.readFileSync(TRIAL);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
 }
 
@@ -34,5 +40,19 @@ describe('parseTemplateFile', () => {
   it('损坏的文件 buffer 抛出可读错误', async () => {
     const bad = new Uint8Array([1, 2, 3]).buffer;
     await expect(parseTemplateFile(bad)).rejects.toThrow(/不是有效|无法|损坏|失败/);
+  });
+
+  it('个人批量付款试算模板：表头在第 2 行，说明区跳过并保留', async () => {
+    const draft = await parseTemplateFile(loadTrial());
+    expect(draft.source!.headerRow).toBe(1);
+    expect(draft.source!.dataStartRow).toBe(2);
+    expect(draft.columns).toHaveLength(7);
+    expect(draft.columns.map(c => c.source)).toEqual(['', 'name', 'idCard', 'bankCard', 'amount', 'phone', 'note']);
+    // 展示保留模板原文，不丢括注
+    expect(draft.columns[0].header).toBe('试算订单号（非必填）');
+    expect(draft.columns[4].header).toBe('试算金额（元，必填）');
+    expect(draft.extras.keepSideNotes).toBe(true);
+    expect(draft.warnings.some(w => w.includes('说明区'))).toBe(true);
+    expect(draft.warnings.some(w => w.includes('没有数据行'))).toBe(true);
   });
 });

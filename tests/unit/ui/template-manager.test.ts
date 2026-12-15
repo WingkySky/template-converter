@@ -11,7 +11,7 @@ describe('parseErrorText', () => {
 
   it('空文件提示补充表头要求', () => {
     const msg = parseErrorText(new Error('模板文件为空'));
-    expect(msg).toContain('第一行写了表头');
+    expect(msg).toContain('前 30 行内写有字段表头');
   });
 
   it('未知错误保留原始信息', () => {
@@ -103,7 +103,7 @@ describe('管理器列表视图', () => {
     docClickHandlers[0]({ target: { closest: (sel: string) => sel === '[data-action="openTemplateManager"]' ? {} : null } });
     const bodyHTML = String(els.get('tm-body')?.innerHTML ?? '');
     expect(bodyHTML).toContain('接入新平台模板');
-    expect(bodyHTML).toContain('第一行是表头');
+    expect(bodyHTML).toContain('表头可在前 30 行');
     expect(bodyHTML).toContain('另存为 .xlsx');
   });
 

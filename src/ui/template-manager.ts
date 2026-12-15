@@ -24,9 +24,9 @@ export function parseErrorText(err: unknown): string {
     return `文件无法读取。请确认：① 是有效的 Excel 文件；② 老式 .xls 请先另存为 .xlsx；③ 文件未加密。\n\n技术信息：${raw}`;
   }
   if (/没有工作表|为空/.test(raw)) {
-    return `${raw}\n\n请确认模板至少有一张工作表，且第一行写了表头。`;
+    return `${raw}\n\n请确认模板至少有一张工作表，且前 30 行内写有字段表头。`;
   }
-  return `解析失败：${raw}\n\n若表头不在第一行或含合并单元格，请先整理成标准表格再上传。`;
+  return `解析失败：${raw}\n\n若模板前 30 行内没有「一行一列的字段名」行（例如全是说明文字），请整理后再上传。`;
 }
 
 /** 渲染一个 spec 草稿的确认表（列名 / 字段下拉 / fallback / 置信度） */
@@ -136,7 +136,7 @@ function render(): void {
     body.innerHTML = `<div class="tm-guide">
         <div class="tm-guide-title">接入新平台模板</div>
         <div>上传平台提供的空白模板，系统自动识别表头并预填字段映射，确认后保存即可使用。</div>
-        <div class="tm-guide-sub">模板要求：第一行是表头、一列一个字段；右侧「填表说明」等文字会原样保留。支持 .xlsx（老式 .xls 请先另存为 .xlsx）。</div>
+        <div class="tm-guide-sub">表头可在前 30 行任意位置，系统自动跳过合并说明区/标题行并原样保留；一列一个字段。支持 .xlsx（老式 .xls 请先另存为 .xlsx）。</div>
       </div><div class="tm-tools">
         <label class="btn btn-primary btn-sm tm-import">${icon('upload', 13)} 上传平台模板 Excel
           <input type="file" accept=".xlsx,.xls" data-action="tmUploadFile" hidden></label>

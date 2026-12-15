@@ -28,7 +28,7 @@ function makeCtx(): TemplateContext {
 async function withoutTimestamps(buffer: ExcelJS.Buffer): Promise<unknown> {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
-  const model = wb.model as Record<string, unknown>;
+  const model = wb.model as unknown as Record<string, unknown>;
   delete model.created;
   delete model.modified;
   return model;

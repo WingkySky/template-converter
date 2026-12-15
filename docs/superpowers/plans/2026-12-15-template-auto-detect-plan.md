@@ -26,13 +26,13 @@
 - Create: `src/core/templates/header-probe.ts`
 - Test: `tests/unit/templates/header-probe.test.ts`
 
-- [ ] **Step 1.1: 写失败测试**（构造合成 workbook：合并说明行 + 第 2 行表头 + 无数据；断言 `headerRowIndex=1`、`skippedRows=[0]`、`normalizeHeader('试算金额（元，必填）')==='试算金额'`；全部为说明文字时报错）
+- [x] **Step 1.1: 写失败测试**（构造合成 workbook：合并说明行 + 第 2 行表头 + 无数据；断言 `headerRowIndex=1`、`skippedRows=[0]`、`normalizeHeader('试算金额（元，必填）')==='试算金额'`；全部为说明文字时报错）
 
-- [ ] **Step 1.2: 确认红灯**
+- [x] **Step 1.2: 确认红灯**
 
-- [ ] **Step 1.3: 实现**：`rowsFromWorksheetWithMerges`（`cell.isMerged` 从属格置空）、`probeHeaderRows`（前 30 行打分：整行合并排除、同值重复排除、含换行或 >30 字降权、独立非空格数与关键词命中加权）、`normalizeHeader`（去「必填/选填/单位/元」类括注、全角括号与空白归一）。找不到候选抛「未能定位表头行」。
+- [x] **Step 1.3: 实现**：`rowsFromWorksheetWithMerges`（`cell.isMerged` 从属格置空）、`probeHeaderRows`（前 30 行打分：整行合并排除、同值重复排除、含换行或 >30 字降权、独立非空格数与关键词命中加权）、`normalizeHeader`（去「必填/选填/单位/元」类括注、全角括号与空白归一）。找不到候选抛「未能定位表头行」。
 
-- [ ] **Step 1.4: 绿灯 + typecheck**
+- [x] **Step 1.4: 绿灯 + typecheck**
 
 ### Task 2: spec-parser 接线 + 夹具
 
@@ -42,13 +42,13 @@
 - Modify: `.gitignore`（补 xlsx 豁免）
 - Test: `tests/unit/templates/spec-parser.test.ts`（追加）
 
-- [ ] **Step 2.1: 写失败测试**（新夹具：`headerRow=1`、`dataStartRow=2`、7 列、映射 name/idCard/bankCard/amount/phone/note + 订单号留空、`keepSideNotes=true`、无数据行告警；奥塞斯旧用例不变）
+- [x] **Step 2.1: 写失败测试**（新夹具：`headerRow=1`、`dataStartRow=2`、7 列、映射 name/idCard/bankCard/amount/phone/note + 订单号留空、`keepSideNotes=true`、无数据行告警；奥塞斯旧用例不变）
 
-- [ ] **Step 2.2: 确认红灯**
+- [x] **Step 2.2: 确认红灯**
 
-- [ ] **Step 2.3: 实现**：`parseTemplateFile` 改用 `rowsFromWorksheetWithMerges` + 探测结果；归一化表头送 `detectColumnMapping`，展示保留原文；说明区探测扩到跳过行；多 sheet 告警。
+- [x] **Step 2.3: 实现**：`parseTemplateFile` 改用 `rowsFromWorksheetWithMerges` + 探测结果；归一化表头送 `detectColumnMapping`，展示保留原文；说明区探测扩到跳过行；多 sheet 告警。
 
-- [ ] **Step 2.4: 绿灯 + typecheck**
+- [x] **Step 2.4: 绿灯 + typecheck**
 
 ### Task 3: UI 文案
 
@@ -56,17 +56,17 @@
 - Modify: `src/ui/template-manager.ts`
 - Test: `tests/unit/ui/template-manager.test.ts`（如涉及断言文案则同步）
 
-- [ ] **Step 3.1**: 上传引导改为「表头可在前 30 行，系统自动跳过说明区；右侧/下方说明文字会原样保留」；`parseErrorText` 兜底不再把「整理成标准表格」当第一建议。
+- [x] **Step 3.1**: 上传引导改为「表头可在前 30 行，系统自动跳过说明区；右侧/下方说明文字会原样保留」；`parseErrorText` 兜底不再把「整理成标准表格」当第一建议。
 
-- [ ] **Step 3.2**: 相关单测绿。
+- [x] **Step 3.2**: 相关单测绿。
 
 ### Task 4: 保真测试 + 全量回归
 
 **Files:**
 - Test: `tests/unit/templates/template-fidelity.test.ts`（新建）
 
-- [ ] **Step 4.1**: 用新夹具 spec 生成一次输出，逐项比对合并区域、列宽、行高、字体、数字格式、说明区与表头文字；数据从第 3 行写入、A 列为空。
+- [x] **Step 4.1**: 用新夹具 spec 生成一次输出，逐项比对合并区域、列宽、行高、字体、数字格式、说明区与表头文字；数据从第 3 行写入、A 列为空。
 
-- [ ] **Step 4.2**: `npm run typecheck` / `npm test` 全绿 / `npm run compare`（沙箱下用临时副本去掉两行 `rmSync` 后 `npx tsx` 运行，跑完删副本）/ `npm run build:single` 成功。
+- [x] **Step 4.2**: `npm run typecheck` / `npm test` 全绿 / `npm run compare`（沙箱下用临时副本去掉两行 `rmSync` 后 `npx tsx` 运行，跑完删副本）/ `npm run build:single` 成功。
 
-- [ ] **Step 4.3**: 提交。
+- [x] **Step 4.3**: 提交。
